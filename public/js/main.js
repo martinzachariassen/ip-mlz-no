@@ -1,4 +1,5 @@
 import { copyText } from "./clipboard.js";
+import { familyOf, formatIP, toCIDR } from "./format.js";
 import { BITS, buildCells, groupCells, HEX, scramble } from "./scramble.js";
 
 const PLACEHOLDER_IP = {
@@ -68,30 +69,6 @@ async function fetchIP() {
   const ip = (await res.text()).trim();
   if (!ip) throw new Error("/ip returned no address");
   return ip;
-}
-
-function expandV6(ip) {
-  let s = ip.toLowerCase();
-  const v4 = s.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (v4) {
-    const [a, b, c, d] = v4.slice(1).map(Number);
-    s = `${s.slice(0, -v4[0].length)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
-  }
-  const [head, tail] = s.includes("::") ? s.split("::") : [s, null];
-  const h = head ? head.split(":") : [];
-  const t = tail ? tail.split(":") : [];
-  const fill = tail === null ? [] : Array(8 - h.length - t.length).fill("0");
-  return [...h, ...fill, ...t].map((g) => g.padStart(4, "0")).join(":");
-}
-
-function formatIP(ip, family, format) {
-  if (format === "plain") return ip;
-  if (family === "v6") return expandV6(ip);
-  const [radix, width] = format === "hex" ? [16, 2] : [2, 8];
-  return ip
-    .split(".")
-    .map((o) => Number(o).toString(radix).padStart(width, "0"))
-    .join(".");
 }
 
 function metaFor() {
@@ -199,7 +176,7 @@ function copyIP() {
 }
 
 function copyCIDR() {
-  const cidr = `${state.ip}/${state.family === "v6" ? 128 : 32}`;
+  const cidr = toCIDR(state.ip, state.family);
   return copyValue(cidr, `copied ${cidr}`, "IP address copied as CIDR");
 }
 
@@ -336,7 +313,7 @@ function show(timing) {
 
 function render(ip, { changed = false } = {}) {
   state.ip = ip;
-  state.family = ip.includes(":") ? "v6" : "v4";
+  state.family = familyOf(ip);
   state.failed = false;
   if (state.family === "v6" && state.format === "bin") state.format = "plain";
 
