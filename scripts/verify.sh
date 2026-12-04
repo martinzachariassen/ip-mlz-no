@@ -56,10 +56,10 @@ for header in content-security-policy strict-transport-security x-content-type-o
 done
 
 status="$(curl -s -o /dev/null -w '%{http_code}' "$base/nope")"
-if [ "$status" = "404" ] && curl -s "$base/nope" | grep -q 'class="notfound"'; then
-  ok "unknown path serves the custom 404 page"
+if [ "$status" = "404" ] && curl -s "$base/nope" | grep -q 'http-equiv="refresh" content="0; url=/"'; then
+  ok "unknown path answers 404 and redirects to /"
 else
-  bad "unknown path did not serve the custom 404 page (status $status)"
+  bad "unknown path did not answer 404 with a redirect to / (status $status)"
 fi
 
 if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/firebase.json")" = "404" ]; then

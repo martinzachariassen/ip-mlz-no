@@ -98,8 +98,8 @@ Browser ──► Firebase Hosting ──► static files from public/
 - Hosting adds the security headers and cache policy
   ([`firebase.json`](firebase.json)) and rewrites `/ip` to the Cloud Run
   service ([`server/main.go`](server/main.go)).
-- `public/404.html` is served as a real 404 for any other path, so every URL
-  in it is root-relative.
+- Any other path answers a real 404 whose body, `public/404.html`, only
+  redirects to `/`. There is no separate not-found page.
 
 The service reads the caller's address from `X-Forwarded-For` and only
 echoes it back if it parses as an IP address. An IPv4-mapped IPv6 address is
@@ -137,7 +137,7 @@ The emulator uses port 5050 because macOS holds 5000 for AirPlay. Add `?v4`,
 or the error state without calling `/ip`.
 
 [`scripts/verify.sh`](scripts/verify.sh) checks the security headers, cache
-rules, the custom 404 page and the `/ip` contract. The Hosting emulator can't
+rules, the redirect for unknown paths and the `/ip` contract. The Hosting emulator can't
 run Cloud Run, so `/ip` is checked against the Go service directly. It is the
 quality gate: CI and the deploy job run the same file. A pre-commit hook,
 installed by `bun install`, runs `bun run lint`, which also checks `gofmt`.
