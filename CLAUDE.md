@@ -32,6 +32,7 @@ merge. A merge to `main` deploys to prod.
 - `firebase.json`: rewrites, security headers, cache policy (JSONC).
 - `infra/`: Terraform for the GCP and GitHub setup (project, APIs, WIF,
   deploy service account and roles, the `ip-go-runtime` service account,
+  the `ip-go` request-log exclusion,
   Hosting site and domain, repo
   settings and ruleset). Run plan and apply by hand with tokens from the
   environment (`infra/README.md`). CI only runs `fmt` and `validate`.
@@ -42,6 +43,9 @@ merge. A merge to `main` deploys to prod.
   limiter behind it.
 - `ip-go` runs as `ip-go-runtime` (`infra/run.tf`), which has no roles. Don't
   grant it any, and don't drop `--service-account` from `deploy.yml`.
+- The `ip-go` request log is excluded from Cloud Logging (`infra/run.tf`), so
+  no caller's address is stored. Don't remove it, and don't make the service
+  log requests itself.
 - The service must validate the forwarded address (`clientAddr()`) before
   echoing it. On the raw Cloud Run URL, X-Forwarded-For is caller-controlled.
 - `/ip` returns the bare address as plain text and stays `no-store`.

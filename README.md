@@ -221,7 +221,8 @@ the preview because GitHub gives them no OIDC token.
 
 The Google Cloud and GitHub setup is Terraform in [`infra/`](infra/): the
 project and its APIs, Hosting and the custom domain, the deploy login and its
-roles, the service's runtime account, and the repository settings
+roles, the service's runtime account, the exclusion that keeps its request log
+out of Cloud Logging, and the repository settings
 and branch ruleset. The service and the site content are not in Terraform.
 They ship from `deploy.yml`, with Cloud Build and `firebase deploy`. `plan`
 and `apply` are run by hand, so the deploy account never needs rights to
