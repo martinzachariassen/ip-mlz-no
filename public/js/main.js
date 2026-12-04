@@ -36,7 +36,6 @@ const ipLabel = document.getElementById("ip-label");
 const metaEl = document.getElementById("meta");
 const metaText = document.getElementById("meta-text");
 const statusEl = document.getElementById("status");
-const curlBtn = document.getElementById("curl");
 const heroEl = document.querySelector(".hero");
 
 const rootStyle = getComputedStyle(document.documentElement);
@@ -180,20 +179,6 @@ function copyCIDR() {
   return copyValue(cidr, `copied ${cidr}`, "IP address copied as CIDR");
 }
 
-let curlTimer;
-async function copyCurl() {
-  const cmd = curlBtn.dataset.copy;
-  curlBtn.dataset.copied = "";
-  clearTimeout(curlTimer);
-  curlTimer = setTimeout(() => {
-    delete curlBtn.dataset.copied;
-  }, 1500);
-
-  const ok = await copyText(cmd);
-  flashMeta(ok ? `copied ${cmd}` : "copy failed");
-  announce(ok ? "Command copied" : "Copy failed");
-}
-
 function setFormat(format) {
   if (state.failed || !state.ip || format === state.format) return;
   if (format === "bin" && state.family === "v6") {
@@ -212,8 +197,6 @@ function setFormat(format) {
 
 ipBtn.addEventListener("click", dropPointerFocus);
 ipBtn.addEventListener("click", copyIP);
-curlBtn.addEventListener("click", dropPointerFocus);
-curlBtn.addEventListener("click", copyCurl);
 
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;

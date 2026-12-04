@@ -2,7 +2,7 @@
   "id": "/",
   "name": "What Is My IP",
   "short_name": "My IP",
-  "description": "Your public IPv4 or IPv6 address, one click to copy. Also as plain text: curl ip.mlz.no/ip",
+  "description": "Your public IPv4 or IPv6 address, one click to copy.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
