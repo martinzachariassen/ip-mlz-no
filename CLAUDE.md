@@ -10,9 +10,10 @@ bun install        # setup (Bun, Node 26 and Go via mise)
 bun run dev        # Hosting emulator: http://127.0.0.1:5050 (not 5000: macOS AirPlay)
 bun run dev:server # Go /ip service: http://127.0.0.1:8080/ip
 bun run test:server  # go vet + go test
+bun run test:web     # bun test ./tests (public/js/format.js)
 bun run lint       # biome ci . + gofmt check (also the pre-commit hook)
 bun run format     # biome check --write . + gofmt -w
-./scripts/verify.sh  # tests server/, boots emulator, asserts headers/cache/`/ip`
+./scripts/verify.sh  # both test suites, boots emulator, asserts headers/cache/`/ip`
 ```
 
 `verify.sh` is the quality gate: CI and the deploy job run the same file.

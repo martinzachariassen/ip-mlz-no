@@ -90,8 +90,9 @@ Browser ──► Firebase Hosting ──► static files from public/
 - `public/index.html` is the page, with styles split by concern in
   `public/css/` (tokens, base, ip-display, meta, footer, motion) and
   `style.css` as the entry point.
-- Four ES modules in `public/js/`: `main.js` fetches and fits the address and
-  handles copying, formats and live updates, `scramble.js` runs the
+- Five ES modules in `public/js/`: `main.js` fetches and fits the address and
+  handles copying, formats and live updates, `format.js` turns the address
+  into hex, binary or a CIDR (unit-tested in `tests/`), `scramble.js` runs the
   digit-scramble animation, `clipboard.js` copies with a fallback for older
   browsers, and `glitch.js` adds the occasional footer flicker (off with
   reduced motion).
@@ -127,19 +128,20 @@ bun install
 bun run dev           # Hosting emulator: http://127.0.0.1:5050
 bun run dev:server    # Go /ip service: http://127.0.0.1:8080/ip
 bun run test:server   # go vet and go test
+bun run test:web      # bun test: the address formatting in public/js/format.js
 bun run lint          # biome ci . and a gofmt check
 bun run format        # biome check --write . and gofmt -w
-./scripts/verify.sh   # tests the service, boots the emulator, asserts the contract
+./scripts/verify.sh   # runs both test suites, boots the emulator, asserts the contract
 ```
 
 The emulator uses port 5050 because macOS holds 5000 for AirPlay. Add `?v4`,
 `?v6` or `?fail` to the page URL to preview the IPv4 layout, the IPv6 layout
 or the error state without calling `/ip`.
 
-[`scripts/verify.sh`](scripts/verify.sh) checks the security headers, cache
-rules, the redirect for unknown paths and the `/ip` contract. The Hosting emulator can't
-run Cloud Run, so `/ip` is checked against the Go service directly. It is the
-quality gate: CI and the deploy job run the same file. A pre-commit hook,
+[`scripts/verify.sh`](scripts/verify.sh) runs the Go and JavaScript tests,
+then checks the security headers, cache rules, the redirect for unknown paths
+and the `/ip` contract. The Hosting emulator can't run Cloud Run, so `/ip` is
+checked against the Go service directly. It is the quality gate: CI and the deploy job run the same file. A pre-commit hook,
 installed by `bun install`, runs `bun run lint`, which also checks `gofmt`.
 
 <details>
@@ -192,6 +194,7 @@ entrance and the footer glitch.
 public/          The site, served as-is: index.html, 404.html, css/, js/, assets/
 server/          The /ip service: a standard-library-only Go module for Cloud Run
 scripts/         verify.sh, the quality gate for CI and deploys
+tests/           Unit tests for public/js, run with bun test (not deployed)
 tools/og/        Source page for the social card (not deployed)
 infra/           Terraform for GCP, Hosting, the domain and the GitHub repo
 .github/         Workflows, PR and issue templates, Dependabot and the README banner

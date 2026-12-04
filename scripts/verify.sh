@@ -13,6 +13,7 @@ log="emulator.log"
 iplog="ip-server.log"
 
 bun run test:server
+bun run test:web
 (cd server && go build -o ../ip-server.bin .)
 
 PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
