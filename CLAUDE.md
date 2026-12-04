@@ -62,6 +62,11 @@ merge. A merge to `main` deploys to prod.
   brand v2 (https://mlz.no/brand/BRAND.md). Change them there first; don't
   invent new ones. The fonts (Rajdhani, IBM Plex Mono) deliberately stay on
   brand v1. Icons in `public/assets/icons/` are the brand mark.
+- The theme is `data-theme` on `<html>`, set before first paint by the
+  blocking `js/theme-init.js` (system default, or the reader's stored choice)
+  and switched by `js/theme-toggle.js`, as on mlz.no. Dark values live under
+  `[data-theme="dark"]` in `tokens.css`, never in a `prefers-color-scheme`
+  query.
 - `404.html` is only a redirect to `/`, not a page: keep it bare, and keep
   its URLs root-relative, because it is served at arbitrary paths.
 - The firebase project ID (`what-is-my-ip-f7210`) is intentional and can't

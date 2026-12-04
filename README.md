@@ -80,7 +80,8 @@ documentation space, not a real one.
 | **Fitted type** | IPv4 and IPv6 are sized to fit any screen, and a long IPv6 address wraps onto two lines on a phone. |
 | **Follows your network** | Turn on a VPN and the address scrambles to the new one. The page checks again when the tab regains focus or the network changes, never on a timer. The tab title shows the address. |
 | **Plain text too** | `curl ip.mlz.no/ip` returns the bare address, never cached. |
-| **mlz brand** | Colours (brand v2), type, icons, the rise entrance and the footer glitch come from the [mlz brand](https://mlz.no/brand/BRAND.md), in light and dark. Everything honours reduced motion. |
+| **mlz brand** | Colours (brand v2), type, icons, the rise entrance and the footer glitch come from the [mlz brand](https://mlz.no/brand/BRAND.md). |
+| **Light and dark** | Follows the system theme, live. The switch in the corner overrides it with the same circular reveal as mlz.no, and picking the system's own theme goes back to following it. Everything honours reduced motion. |
 | **No third parties** | A `'self'`-only CSP, self-hosted fonts and no third-party requests. Verified by [`scripts/verify.sh`](scripts/verify.sh). |
 | **Keyless deploys** | Every PR gets a preview, every push to `main` goes to production, and GitHub logs in to Google Cloud with Workload Identity Federation. |
 | **Infrastructure as code** | The GCP project, Hosting, the custom domain and the repo settings are Terraform in [`infra/`](infra/README.md). |
@@ -90,7 +91,7 @@ documentation space, not a real one.
 | | |
 | --- | --- |
 | **Page load** | About 20 requests, all same-origin. 31 KB over the wire, 19 KB of it the two fonts |
-| **JavaScript** | Five ES modules, about 650 lines, no framework and no build step |
+| **JavaScript** | Six ES modules and one blocking theme script, about 750 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
 | **Tests** | 13 unit tests for the page, 5 for the service, 20 assertions in `verify.sh` |
@@ -141,9 +142,12 @@ Browser ──► Firebase Hosting ──► static files from public/
 ```
 
 - `public/index.html` is the page, with styles split by concern in
-  `public/css/` (tokens, base, ip-display, meta, footer, motion) and
+  `public/css/` (tokens, base, ip-display, meta, footer, theme-toggle, motion) and
   `style.css` as the entry point.
-- Five ES modules in `public/js/`: `main.js` fetches and fits the address and
+- `theme-init.js` runs in `<head>` before first paint and sets `data-theme`
+  from the stored choice or the system, so a dark page never flashes light.
+  `theme-toggle.js` is the switch.
+- Five more ES modules in `public/js/`: `main.js` fetches and fits the address and
   handles copying, formats and live updates, `format.js` turns the address
   into hex, binary or a CIDR (unit-tested in `tests/`), `scramble.js` runs the
   digit-scramble animation, `clipboard.js` copies with a fallback for older
