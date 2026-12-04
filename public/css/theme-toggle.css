@@ -1,0 +1,82 @@
+/* The hit area stays 40px through ::after while the icon is 16px. */
+.theme-toggle {
+  position: fixed;
+  top: calc(var(--gutter) + env(safe-area-inset-top));
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px -7px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    transform 0.5s var(--spring);
+}
+
+.theme-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.theme-toggle:focus-visible {
+  color: var(--fg);
+  background: color-mix(in oklch, var(--fg) 9%, transparent);
+}
+
+@media (hover: hover) {
+  .theme-toggle:hover {
+    color: var(--fg);
+    background: color-mix(in oklch, var(--fg) 9%, transparent);
+  }
+}
+
+.theme-toggle:active {
+  background: color-mix(in oklch, var(--fg) 14%, transparent);
+  transform: scale(0.88);
+  transition-duration: 0.1s;
+}
+
+.theme-toggle svg {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.6s var(--spring);
+}
+
+.theme-toggle .icon-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+[data-theme="dark"] .theme-toggle .icon-sun {
+  opacity: 1;
+  transform: none;
+}
+
+[data-theme="dark"] .theme-toggle .icon-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+/* The new theme is revealed as a circle by a Web Animation, so the default
+   cross-fade is off and body's colour transition is paused under it. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-switching body {
+  transition: none;
+}
