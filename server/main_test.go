@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func do(method, remote string, hdr map[string]string) *httptest.ResponseRecorder {
@@ -69,5 +73,41 @@ func TestMethods(t *testing.T) {
 	rec := do("POST", "198.51.100.7:1", nil)
 	if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Allow") != "GET, HEAD" {
 		t.Errorf("POST: %d allow=%q", rec.Code, rec.Header().Get("Allow"))
+	}
+}
+
+func TestRunShutsDownWhenCancelled(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	url := "http://" + ln.Addr().String() + "/ip"
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- run(ctx, ln) }()
+
+	res, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 200 || string(body) != "127.0.0.1\n" {
+		t.Fatalf("before shutdown: %d %q", res.StatusCode, body)
+	}
+
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("run returned %v, want nil", err)
+		}
+	case <-time.After(shutdownTimeout):
+		t.Fatal("run did not return after cancel")
+	}
+
+	if _, err := http.Get(url); err == nil {
+		t.Error("server still accepts requests after shutdown")
 	}
 }
