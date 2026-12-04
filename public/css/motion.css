@@ -8,31 +8,14 @@
 /* backwards, not both: a forwards fill would pin translate and block :active. */
 .hero > .ip-display,
 .hero > .meta,
-.sig,
-.notfound > * {
+.sig {
   animation: rise 0.9s var(--ease) backwards;
 }
-.hero > .meta,
-.notfound > :nth-child(2) {
+.hero > .meta {
   animation-delay: 90ms;
 }
 .sig {
   animation-delay: 180ms;
-}
-
-/* The repeated name adds a third animation on hover, so the glitch replays. */
-.notfound-code {
-  animation:
-    rise 0.9s var(--ease) backwards,
-    glitch 280ms steps(1, end) 700ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  .notfound-code:hover {
-    animation:
-      rise 0.9s var(--ease) backwards,
-      glitch 0.4s steps(1, end) 700ms,
-      glitch 0.4s steps(1, end);
-  }
 }
 
 /* Ambient per-letter glitch, as on mlz.no: js/glitch.js picks the letters. */
@@ -114,8 +97,6 @@
   .hero > .ip-display,
   .hero > .meta,
   .sig,
-  .notfound > *,
-  .notfound-code:hover,
   .glitch.is-glitching {
     animation: none;
   }
