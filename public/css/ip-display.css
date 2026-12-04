@@ -130,7 +130,7 @@
   color: color-mix(
     in oklch,
     var(--fg),
-    var(--accent-deep) calc(var(--affordance) * 100%)
+    var(--accent) calc(var(--affordance) * 100%)
   );
 }
 
@@ -144,8 +144,8 @@
   background: linear-gradient(
     90deg,
     transparent,
-    var(--accent-deep) 10%,
-    var(--accent-deep) 90%,
+    var(--accent) 10%,
+    var(--accent) 90%,
     transparent
   );
   opacity: var(--affordance);
@@ -153,7 +153,7 @@
 }
 
 .ip-display[data-copied] .cell {
-  color: var(--accent-deep);
+  color: var(--accent);
   transition: color 180ms var(--ease-expo);
   transition-delay: calc(var(--i) * 12ms);
 }

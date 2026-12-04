@@ -51,7 +51,7 @@ button.sig-cmd {
 }
 
 .sig-cmd[data-copied] {
-  color: var(--accent-deep);
+  color: var(--accent);
 }
 
 .sig-prompt {
@@ -96,7 +96,7 @@ button.sig-cmd {
 @media (hover: hover) and (pointer: fine) {
   .sig a:hover,
   button.sig-cmd:hover {
-    color: var(--accent-deep);
+    color: var(--accent);
   }
 
   .sig a:hover::after,

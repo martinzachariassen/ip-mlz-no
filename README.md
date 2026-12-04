@@ -45,7 +45,7 @@ documentation space, not a real one.
 | **Fitted type** | IPv4 and IPv6 are sized to fit any screen, and a long IPv6 address wraps onto two lines on a phone. |
 | **Follows your network** | Turn on a VPN and the address scrambles to the new one. The page checks again when the tab regains focus or the network changes, never on a timer. The tab title shows the address. |
 | **Plain text too** | `curl ip.mlz.no/ip` returns the bare address, never cached. |
-| **mlz brand** | Colours, type, icons, the rise entrance and the footer glitch come from the [mlz brand](https://mlz.no/brand/BRAND.md), in light and dark. Everything honours reduced motion. |
+| **mlz brand** | Colours (brand v2), type, icons, the rise entrance and the footer glitch come from the [mlz brand](https://mlz.no/brand/BRAND.md), in light and dark. Everything honours reduced motion. |
 | **No third parties** | A `'self'`-only CSP, self-hosted fonts and no third-party requests. Verified by [`scripts/verify.sh`](scripts/verify.sh). |
 | **Keyless deploys** | Every PR gets a preview, every push to `main` goes to production, and GitHub logs in to Google Cloud with Workload Identity Federation. |
 | **Infrastructure as code** | The GCP project, Hosting, the custom domain and the repo settings are Terraform in [`infra/`](infra/README.md). |
