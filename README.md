@@ -91,10 +91,10 @@ documentation space, not a real one.
 | | |
 | --- | --- |
 | **Page load** | About 20 requests, all same-origin. 31 KB over the wire, 19 KB of it the two fonts |
-| **JavaScript** | Five ES modules and one blocking theme script, about 660 lines, no framework and no build step |
+| **JavaScript** | Five ES modules and one blocking theme script, about 600 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
-| **Tests** | 13 unit tests for the page, 5 for the service, 20 assertions in `verify.sh` |
+| **Tests** | 2 unit tests for the page, 5 for the service, 21 assertions in `verify.sh` |
 | **Cost ceiling** | One Cloud Run instance, 10 second timeout |
 
 ## Usage
@@ -119,7 +119,7 @@ On the page:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/demo-dark.gif" />
-    <img src=".github/assets/demo-light.gif" alt="The documentation address 203.0.113.42 scrambles into place, then switches to hex, to binary and back, and the hint confirms it was copied as plain text and as 203.0.113.42/32" width="100%" />
+    <img src=".github/assets/demo-light.gif" alt="The documentation address 203.0.113.42 scrambles into place, and the hint confirms it was copied as plain text and as 203.0.113.42/32" width="100%" />
   </picture>
 </p>
 
@@ -127,11 +127,6 @@ On the page:
 | --- | --- |
 | Click, tap or **C** | Copy the address |
 | **R** | Copy it as a CIDR: `/32` for IPv4, `/128` for IPv6 |
-| **H** | Show it in hex (IPv6 fully expanded); press again to go back |
-| **B** | Show it in binary (IPv4 only); press again to go back |
-| **Esc** | Back to the plain address |
-
-Copying always uses the plain address, whatever format is on screen.
 
 ## Architecture
 
@@ -148,8 +143,8 @@ Browser ──► Firebase Hosting ──► static files from public/
   from the stored choice or the system, so a dark page never flashes light.
   `theme-toggle.js` is the switch.
 - Four more ES modules in `public/js/`: `main.js` fetches and fits the address and
-  handles copying, formats and live updates, `format.js` turns the address
-  into hex, binary or a CIDR (unit-tested in `tests/`), `scramble.js` runs the
+  handles copying and live updates, `format.js` tells IPv4 from IPv6 and
+  builds the CIDR (unit-tested in `tests/`), `scramble.js` runs the
   digit-scramble animation, and `clipboard.js` copies with a
   fallback for older browsers.
 - Hosting adds the security headers and cache policy
@@ -196,7 +191,7 @@ bun run dev           # site and /ip with live reload: http://127.0.0.1:5051
 bun run dev:server    # only the Go /ip service: http://127.0.0.1:8080/ip
 bun run dev:hosting   # the real Hosting emulator: http://127.0.0.1:5050
 bun run test:server   # go vet and go test
-bun run test:web      # bun test: the address formatting in public/js/format.js
+bun run test:web      # bun test: the address helpers in public/js/format.js
 bun run lint          # biome ci . and a gofmt check
 bun run format        # biome check --write . and gofmt -w
 ./scripts/verify.sh   # runs both test suites, boots the emulator, asserts the contract
@@ -212,7 +207,7 @@ address (`203.0.113.42`) instead of the loopback one, so the page behaves as
 in production. Pick another with `DEV_IP`, e.g. `DEV_IP=2001:db8::42` for the
 IPv6 layout or `DEV_IP=nope` for the error state.
 Saving a stylesheet in `public/css/` swaps the styles in place, so the
-address, format and theme stay put; any other file in `public/` reloads the
+address and theme stay put; any other file in `public/` reloads the
 page, and a `.go` file rebuilds and restarts the service first. Every
 request is logged with its status and time.
 It doesn't copy Hosting's per-path rules, so check those with `verify.sh` or
