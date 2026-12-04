@@ -2,7 +2,7 @@
   <a href="https://ip.mlz.no">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png" />
-      <img src=".github/assets/banner-light.png" alt="The site showing the documentation address 203.0.113.42 in large type, the hint &quot;press C to copy plain · R for CIDR&quot; beneath it, and a footer reading &quot;mlz.no · $ curl ip.mlz.no/ip&quot;" width="100%" />
+      <img src=".github/assets/banner-light.png" alt="The site showing the documentation address 203.0.113.42 in large type, the hint &quot;press C to copy plain · R for CIDR&quot; beneath it, and a footer link to mlz.no" width="100%" />
     </picture>
   </a>
 </p>
@@ -76,7 +76,7 @@ documentation space, not a real one.
 
 | | |
 | --- | --- |
-| **One click to copy** | Click, tap or press **C** to copy the address, **R** for a CIDR (`/32` or `/128`). The footer's `$ curl ip.mlz.no/ip` copies the command. |
+| **One click to copy** | Click, tap or press **C** to copy the address, **R** for a CIDR (`/32` or `/128`). |
 | **Fitted type** | IPv4 and IPv6 are sized to fit any screen, and a long IPv6 address wraps onto two lines on a phone. |
 | **Follows your network** | Turn on a VPN and the address scrambles to the new one. The page checks again when the tab regains focus or the network changes, never on a timer. The tab title shows the address. |
 | **Plain text too** | `curl ip.mlz.no/ip` returns the bare address, never cached. |
@@ -91,7 +91,7 @@ documentation space, not a real one.
 | | |
 | --- | --- |
 | **Page load** | About 20 requests, all same-origin. 31 KB over the wire, 19 KB of it the two fonts |
-| **JavaScript** | Five ES modules and one blocking theme script, about 680 lines, no framework and no build step |
+| **JavaScript** | Five ES modules and one blocking theme script, about 660 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
 | **Tests** | 13 unit tests for the page, 5 for the service, 20 assertions in `verify.sh` |

@@ -43,9 +43,7 @@
     transition-duration: 60ms;
     transition-delay: 0s;
   }
-  .sig a::after,
-  button.sig-cmd::after,
-  .sig-prompt > * {
+  .sig a::after {
     translate: none;
     transition-duration: 0.01ms;
   }
