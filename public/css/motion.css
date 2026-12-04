@@ -18,51 +18,6 @@
   animation-delay: 180ms;
 }
 
-/* Ambient per-letter glitch, as on mlz.no: js/glitch.js picks the letters. */
-.glitch {
-  display: inline-block;
-}
-
-.glitch.is-glitching {
-  animation: glitch 0.4s steps(1, end);
-}
-
-@keyframes glitch {
-  0%,
-  100% {
-    transform: translate(0);
-    text-shadow: none;
-  }
-  18% {
-    transform: translate(-2px, -1px);
-    text-shadow:
-      2px 0 var(--accent),
-      -2px 0 var(--glitch-2);
-  }
-  34% {
-    transform: translate(2px, 1px);
-    text-shadow:
-      -2px 0 var(--glitch-2),
-      2px 0 var(--accent);
-  }
-  50% {
-    transform: translate(-1px, 0);
-    opacity: 0.75;
-  }
-  66% {
-    transform: translate(2px, -1px);
-    text-shadow:
-      -2px 0 var(--accent),
-      2px 0 var(--glitch-2);
-  }
-  82% {
-    transform: translate(-1px, 1px);
-    text-shadow:
-      1px 0 var(--accent),
-      -1px 0 var(--glitch-2);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hero {
     transition-duration: 120ms;
@@ -96,8 +51,7 @@
   }
   .hero > .ip-display,
   .hero > .meta,
-  .sig,
-  .glitch.is-glitching {
+  .sig {
     animation: none;
   }
 }
