@@ -4,7 +4,8 @@ Everything about how ip.mlz.no is *set up* in Google Cloud and GitHub,
 written down as Terraform: the project, its APIs, Firebase Hosting and the
 custom domain, the keyless deploy login (Workload Identity Federation), the
 deploy service account and its roles, the role-less account the `/ip`
-service runs as, and the repository's
+service runs as, the exclusion that keeps its request log (and so callers'
+addresses) out of Cloud Logging, and the repository's
 settings, variables, environments and branch rules.
 
 If it's in this folder, change it here and not in a console. A click in the
