@@ -212,6 +212,7 @@ firebase.json    Hosting config: rewrites, headers, cache policy, emulator port
 | [`preview.yml`](.github/workflows/preview.yml) | PRs | Deploys `public/` to a Hosting preview channel that expires after 7 days |
 | [`deploy.yml`](.github/workflows/deploy.yml) | Push to `main`, manual | Runs `verify.sh`, then deploys the Cloud Run service and Hosting |
 | [`gcp-auth-check.yml`](.github/workflows/gcp-auth-check.yml) | Weekly, manual | Read-only check that the GCP login still works |
+| [`scorecard.yml`](.github/workflows/scorecard.yml) | Push to `main`, weekly, manual | Runs [OpenSSF Scorecard](https://scorecard.dev) and publishes the result to code scanning and the public Scorecard API |
 
 Workflows authenticate to Google Cloud with Workload Identity Federation, so
 the repository stores no long-lived credentials. Fork and Dependabot PRs skip
