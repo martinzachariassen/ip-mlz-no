@@ -49,9 +49,10 @@ merge. A merge to `main` deploys to prod.
 - CSP is `'self'` only: no inline scripts or styles, no third-party assets.
   Fonts are self-hosted in `public/assets/fonts/`. The JSON-LD block in
   `index.html` is data, not script, so CSP doesn't apply to it.
-- Colours, radius and easing in `public/css/tokens.css` are vendored from the
-  mlz brand (https://mlz.no/brand/BRAND.md). Change them there first; don't
-  invent new ones. Icons in `public/assets/icons/` are the brand mark.
+- Colours, radius and easing in `public/css/tokens.css` are vendored from mlz
+  brand v2 (https://mlz.no/brand/BRAND.md). Change them there first; don't
+  invent new ones. The fonts (Rajdhani, IBM Plex Mono) deliberately stay on
+  brand v1. Icons in `public/assets/icons/` are the brand mark.
 - Every URL in `404.html` must be root-relative, because it is served at
   arbitrary paths.
 - The firebase project ID (`what-is-my-ip-f7210`) is intentional and can't

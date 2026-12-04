@@ -10,7 +10,7 @@
 }
 
 .meta[data-copied] {
-  color: var(--accent-deep);
+  color: var(--accent);
 }
 
 .meta-text {
