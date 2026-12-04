@@ -92,7 +92,7 @@ documentation space, not a real one.
 
 | | |
 | --- | --- |
-| **Page load** | 22 requests to the site and 2 to analytics.mlz.no. 35 KB of compressed content, 20 KB of it the two fonts |
+| **Page load** | 22 requests to the site, plus the analytics script and its page view. 33 KB of compressed content, 19 KB of it the two fonts |
 | **JavaScript** | Five ES modules and one blocking theme script, about 600 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
