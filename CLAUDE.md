@@ -55,9 +55,15 @@ merge. A merge to `main` deploys to prod.
 - `/ip` returns the bare address as plain text and stays `no-store`.
 - `firebase.json` `headers` is **last-match-wins**: catch-all first,
   specific overrides after.
-- CSP is `'self'` only: no inline scripts or styles, no third-party assets.
+- CSP is `'self'` plus `https://t.mlz.no` (analytics.mlz.no) in `script-src`
+  and `connect-src`: no inline scripts or styles, no other origin.
   Fonts are self-hosted in `public/assets/fonts/`. The JSON-LD block in
   `index.html` is data, not script, so CSP doesn't apply to it.
+- Analytics: `index.html` loads `https://t.mlz.no/api/script.js` (site
+  `6uk3yxaxfr86`), and `verify.sh` checks the tag and the CSP together. Page
+  views and the footer's outbound link are automatic; the only custom event
+  is `copy` with `format: plain|cidr`, sent from `copyValue()` in `main.js`.
+  Keep the name (the dashboard depends on it) and never send the address.
 - Colours, radius and easing in `public/css/tokens.css` are vendored from mlz
   brand v2 (https://mlz.no/brand/BRAND.md). Change them there first; don't
   invent new ones. The fonts (Rajdhani, IBM Plex Mono) deliberately stay on

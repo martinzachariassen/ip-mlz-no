@@ -135,7 +135,7 @@ function flashMeta(text) {
 }
 
 let copyTimer;
-async function copyValue(text, confirmText, announceText) {
+async function copyValue(text, confirmText, announceText, format) {
   if (!state.copyable) return;
 
   ipBtn.dataset.copied = "";
@@ -145,17 +145,23 @@ async function copyValue(text, confirmText, announceText) {
   }, 1500);
 
   const ok = await copyText(text);
+  if (ok) window.mlz?.track("copy", { format });
   flashMeta(ok ? confirmText : "copy failed");
   announce(ok ? announceText : "Copy failed");
 }
 
 function copyIP() {
-  return copyValue(state.ip, "copied to clipboard", "IP address copied");
+  return copyValue(
+    state.ip,
+    "copied to clipboard",
+    "IP address copied",
+    "plain",
+  );
 }
 
 function copyCIDR() {
   const cidr = toCIDR(state.ip, state.family);
-  return copyValue(cidr, `copied ${cidr}`, "IP address copied as CIDR");
+  return copyValue(cidr, `copied ${cidr}`, "IP address copied as CIDR", "cidr");
 }
 
 ipBtn.addEventListener("click", dropPointerFocus);

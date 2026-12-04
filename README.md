@@ -49,7 +49,7 @@ documentation space, not a real one.
   has to run per request, and that is about 110 lines of Go.
 - **Go on Cloud Run behind Hosting, not Hosting alone.** Static hosting can't
   see the client's address; a Hosting rewrite to Cloud Run can, on the same
-  origin, so the CSP stays `'self'`. The service uses only Go's standard
+  origin, so the page needs no other origin to learn it. The service uses only Go's standard
   library, so there are no dependencies to patch.
 - **A cost ceiling, not a rate limiter.** `--max-instances 1` and a 10 second
   timeout bound the worst-case bill. A rate limiter needs shared state or a
@@ -69,8 +69,10 @@ documentation space, not a real one.
   rename can't break it. The deploy account can ship but can't change IAM, so
   Terraform is applied by hand, and the service runs as an account with no
   roles at all.
-- **Store nothing.** No cookies, no analytics, and the service's request log
-  is excluded from Cloud Logging. See [Privacy](#privacy).
+- **Count visits, store no one.** Visits and clicks go to my own cookie-free
+  [analytics.mlz.no](https://github.com/martinzachariassen/analytics-mlz-no),
+  which keeps no address, and the service's request log is excluded from Cloud
+  Logging. See [Privacy](#privacy).
 
 ## What's in it
 
@@ -82,7 +84,7 @@ documentation space, not a real one.
 | **Plain text too** | `curl ip.mlz.no/ip` returns the bare address, never cached. |
 | **mlz brand** | Colours (brand v2), type, icons and the rise entrance come from the [mlz brand](https://mlz.no/brand/BRAND.md). |
 | **Light and dark** | Follows the system theme, live. The switch in the corner overrides it with the same circular reveal as mlz.no, and picking the system's own theme goes back to following it. Everything honours reduced motion. |
-| **No third parties** | A `'self'`-only CSP, self-hosted fonts and no third-party requests. Verified by [`scripts/verify.sh`](scripts/verify.sh). |
+| **No third parties** | The CSP allows the site itself and its own cookie-free analytics (`t.mlz.no`), nothing else. Fonts are self-hosted. Verified by [`scripts/verify.sh`](scripts/verify.sh). |
 | **Keyless deploys** | Every PR gets a preview, every push to `main` goes to production, and GitHub logs in to Google Cloud with Workload Identity Federation. |
 | **Infrastructure as code** | The GCP project, Hosting, the custom domain and the repo settings are Terraform in [`infra/`](infra/README.md). |
 
@@ -90,11 +92,11 @@ documentation space, not a real one.
 
 | | |
 | --- | --- |
-| **Page load** | About 20 requests, all same-origin. 31 KB over the wire, 19 KB of it the two fonts |
+| **Page load** | 22 requests to the site and 2 to analytics.mlz.no. 35 KB of compressed content, 20 KB of it the two fonts |
 | **JavaScript** | Five ES modules and one blocking theme script, about 600 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
-| **Tests** | 2 unit tests for the page, 5 for the service, 21 assertions in `verify.sh` |
+| **Tests** | 2 unit tests for the page, 5 for the service, 22 assertions in `verify.sh` |
 | **Cost ceiling** | One Cloud Run instance, 10 second timeout |
 
 ## Usage
@@ -169,8 +171,14 @@ the address the page shows is the real one.
 
 ## Privacy
 
-The site sets no cookies, runs no analytics and loads nothing from another
-origin. `/ip` reads your address from the request, writes it back and keeps
+The site sets no cookies. Page views and one `copy` event (plain or CIDR) are
+counted by
+[analytics.mlz.no](https://github.com/martinzachariassen/analytics-mlz-no/blob/main/docs/privacy.md),
+which stores no IP address or user agent and tells visitors apart with a hash
+that changes every day. The address itself is never sent, and nothing is sent
+from `localhost` or `127.0.0.1`.
+
+`/ip` reads your address from the request, writes it back and keeps
 nothing: the service doesn't log requests, and Cloud Run's request log for it
 is excluded from Cloud Logging ([`infra/run.tf`](infra/run.tf)). Firebase
 Hosting has no request logging turned on. No address has been stored in the

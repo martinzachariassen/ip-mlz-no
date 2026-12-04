@@ -62,6 +62,15 @@ else
   bad "resources are not same-origin by default"
 fi
 
+csp="$(headers "$base/" | grep -i '^content-security-policy:')"
+if curl -s "$base/" | grep -qF 'src="https://t.mlz.no/api/script.js"' &&
+  echo "$csp" | grep -qi "script-src 'self' https://t.mlz.no;" &&
+  echo "$csp" | grep -qi "connect-src 'self' https://t.mlz.no;"; then
+  ok "the analytics.mlz.no tracker loads and the CSP allows it"
+else
+  bad "the analytics.mlz.no tracker is missing or the CSP blocks it"
+fi
+
 if headers "$base/assets/social/og.png" | grep -qi '^cross-origin-resource-policy: cross-origin'; then
   ok "social card can be embedded cross-origin"
 else
