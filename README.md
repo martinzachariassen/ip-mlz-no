@@ -96,7 +96,7 @@ documentation space, not a real one.
 | **JavaScript** | Five ES modules and one blocking theme script, about 600 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
-| **Tests** | 2 unit tests for the page, 5 for the service, 22 assertions in `verify.sh` |
+| **Tests** | 22 checks in `verify.sh` against the real headers, cache rules and service, run by CI and before every deploy, plus unit tests for the service and the page |
 | **Cost ceiling** | One Cloud Run instance, 10 second timeout |
 
 ## Usage
