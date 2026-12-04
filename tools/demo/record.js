@@ -15,12 +15,9 @@ const WIDTH = 1280;
 const HEIGHT = 720;
 
 const SCRIPT = [
-  [2200, null],
-  [2000, "h"],
-  [2000, "b"],
-  [1800, "Escape"],
-  [2000, "c"],
-  [1800, "r"],
+  [2400, null],
+  [2200, "c"],
+  [2200, "r"],
 ];
 
 const work = mkdtempSync(join(tmpdir(), "ip-demo-"));

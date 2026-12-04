@@ -1,6 +1,6 @@
 import { copyText } from "./clipboard.js";
-import { familyOf, formatIP, toCIDR } from "./format.js";
-import { BITS, buildCells, groupCells, HEX, scramble } from "./scramble.js";
+import { familyOf, toCIDR } from "./format.js";
+import { buildCells, groupCells, scramble } from "./scramble.js";
 
 const PLACEHOLDER_IP = {
   v4: "203.0.113.42",
@@ -15,16 +15,8 @@ const FETCH_TIMEOUT_MS = 15_000;
 const REFRESH_MIN_MS = 10_000;
 
 const TIMING = {
-  boot: {
-    v4: { duration: 900, charDuration: 380 },
-    v6: { duration: 1200, charDuration: 260 },
-  },
-  format: { duration: 650, charDuration: 220 },
-};
-
-const FORMATS = {
-  hex: { key: "h", name: "hex", pool: HEX },
-  bin: { key: "b", name: "binary", pool: BITS },
+  v4: { duration: 900, charDuration: 380 },
+  v6: { duration: 1200, charDuration: 260 },
 };
 
 // Width measured at this size becomes the em multiplier behind --adv4/--adv6.
@@ -47,7 +39,6 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const state = {
   ip: "",
   family: "v4",
-  format: "plain",
   failed: false,
   copyable: false,
   meta: "",
@@ -68,12 +59,6 @@ async function fetchIP() {
   const ip = (await res.text()).trim();
   if (!ip) throw new Error("/ip returned no address");
   return ip;
-}
-
-function metaFor() {
-  if (state.format === "plain") return SHORTCUT_HINT;
-  const f = FORMATS[state.format];
-  return `${f.name} · ${f.key.toUpperCase()} to go back`;
 }
 
 function setCopyable(copyable) {
@@ -149,12 +134,6 @@ function flashMeta(text) {
   metaRevertTimer = setTimeout(() => swapMeta(state.meta, false), 1500);
 }
 
-function changeMeta(text) {
-  clearTimeout(metaRevertTimer);
-  state.meta = text;
-  swapMeta(text, false);
-}
-
 let copyTimer;
 async function copyValue(text, confirmText, announceText) {
   if (!state.copyable) return;
@@ -179,22 +158,6 @@ function copyCIDR() {
   return copyValue(cidr, `copied ${cidr}`, "IP address copied as CIDR");
 }
 
-function setFormat(format) {
-  if (state.failed || !state.ip || format === state.format) return;
-  if (format === "bin" && state.family === "v6") {
-    flashMeta("128 bits won't fit");
-    return;
-  }
-  state.format = format;
-  show(TIMING.format);
-  changeMeta(metaFor());
-  announce(
-    format === "plain"
-      ? `Showing ${state.ip}`
-      : `Showing the address in ${FORMATS[format].name}`,
-  );
-}
-
 ipBtn.addEventListener("click", dropPointerFocus);
 ipBtn.addEventListener("click", copyIP);
 
@@ -217,13 +180,6 @@ document.addEventListener("keydown", (e) => {
   } else if (key === "r") {
     e.preventDefault();
     copyCIDR();
-  } else if (key === "escape") {
-    setFormat("plain");
-  } else {
-    const format = Object.keys(FORMATS).find((f) => FORMATS[f].key === key);
-    if (!format) return;
-    e.preventDefault();
-    setFormat(state.format === format ? "plain" : format);
   }
 });
 
@@ -261,12 +217,9 @@ function twoLineAdvance(text) {
   return best;
 }
 
-// Long forms (v6, binary v4) share the v6 size cap and narrow-screen wrap.
 function shownValue() {
   if (state.failed) return { text: "0.0.0.0", size: "v4" };
-  const text = formatIP(state.ip, state.family, state.format);
-  const size = state.family === "v6" || state.format === "bin" ? "v6" : "v4";
-  return { text, size, pool: FORMATS[state.format]?.pool };
+  return { text: state.ip, size: state.family };
 }
 
 function measureAdvances() {
@@ -288,30 +241,29 @@ function measureAdvances() {
 }
 
 function show(timing) {
-  const { text, size, pool } = shownValue();
+  const { text, size } = shownValue();
   ipBtn.dataset.version = size;
   measureAdvances();
-  return scramble(ipText, text, { ...timing, pool });
+  return scramble(ipText, text, timing);
 }
 
 function render(ip, { changed = false } = {}) {
   state.ip = ip;
   state.family = familyOf(ip);
   state.failed = false;
-  if (state.family === "v6" && state.format === "bin") state.format = "plain";
 
   ipBtn.classList.remove("is-failed");
   setCopyable(true);
   ipLabel.textContent = `Copy IP address ${ip}`;
   document.title = `${ip} · ip.mlz.no`;
-  show(TIMING.boot[state.family]);
+  show(TIMING[state.family]);
 
   if (changed) {
-    state.meta = metaFor();
+    state.meta = SHORTCUT_HINT;
     flashMeta("address changed");
     announce(`Your IP address changed to ${ip}`);
   } else {
-    setMeta(metaFor());
+    setMeta(SHORTCUT_HINT);
   }
 }
 

@@ -1,6 +1,5 @@
-export const DIGITS = "0123456789";
-export const HEX = "0123456789abcdef";
-export const BITS = "01";
+const DIGITS = "0123456789";
+const HEX = "0123456789abcdef";
 const SEPARATOR = /[.:]/;
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -39,8 +38,8 @@ export function scramble(el, target, opts = {}) {
     churn = 50,
     hold = 80,
     perpetual = false,
-    pool = /[a-f]/i.test(target) ? HEX : DIGITS,
   } = opts;
+  const pool = /[a-f]/i.test(target) ? HEX : DIGITS;
 
   cancelAnimationFrame(frames.get(el));
 
