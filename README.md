@@ -258,7 +258,8 @@ reports and small fixes are welcome as an issue or a pull request.
 
 Please report vulnerabilities privately through
 [GitHub security advisories](https://github.com/martinzachariassen/ip-mlz-no/security/advisories/new),
-not in a public issue.
+not in a public issue. [`SECURITY.md`](SECURITY.md) says what is in scope and
+what is known and accepted.
 
 ## License
 
