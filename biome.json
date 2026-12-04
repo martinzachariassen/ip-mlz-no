@@ -6,7 +6,12 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["public/js/**/*.js", "public/css/**/*.css", "tests/**/*.js"]
+    "includes": [
+      "public/js/**/*.js",
+      "public/css/**/*.css",
+      "tests/**/*.js",
+      "tools/**/*.js"
+    ]
   },
   "formatter": {
     "enabled": true,

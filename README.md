@@ -12,10 +12,14 @@
   <a href="https://github.com/martinzachariassen/ip-mlz-no/actions/workflows/deploy.yml"><img src="https://github.com/martinzachariassen/ip-mlz-no/actions/workflows/deploy.yml/badge.svg" alt="Deploy"></a>
   <a href="https://github.com/martinzachariassen/ip-mlz-no/releases/latest"><img src="https://img.shields.io/github/v/release/martinzachariassen/ip-mlz-no" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/martinzachariassen/ip-mlz-no" alt="License: MIT"></a>
+  <a href="https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no"><img src="https://img.shields.io/badge/Mozilla_Observatory-A%2B-brightgreen" alt="Mozilla Observatory: A+"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/martinzachariassen/ip-mlz-no"><img src="https://api.scorecard.dev/projects/github.com/martinzachariassen/ip-mlz-no/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
 <p align="center">
   <a href="https://ip.mlz.no"><b>Live site</b></a>
+  &nbsp;·&nbsp;
+  <a href="#design-decisions"><b>Design decisions</b></a>
   &nbsp;·&nbsp;
   <a href="#usage"><b>Usage</b></a>
   &nbsp;·&nbsp;
@@ -37,6 +41,37 @@ Run, with no frontend build step. Because the only per-request code is the
 address in the banner is [RFC 5737](https://www.rfc-editor.org/rfc/rfc5737)
 documentation space, not a real one.
 
+## Design decisions
+
+- **Static files and one small service, not a framework.** The page is plain
+  HTML, CSS and ES modules served as-is, so there is no build to break and
+  what's in `public/` is exactly what ships. Only reading the caller's address
+  has to run per request, and that is about 110 lines of Go.
+- **Go on Cloud Run behind Hosting, not Hosting alone.** Static hosting can't
+  see the client's address; a Hosting rewrite to Cloud Run can, on the same
+  origin, so the CSP stays `'self'`. The service uses only Go's standard
+  library, so there are no dependencies to patch.
+- **A cost ceiling, not a rate limiter.** `--max-instances 1` and a 10 second
+  timeout bound the worst-case bill. A rate limiter needs shared state or a
+  paid WAF, which would cost more than the abuse it stops. The trade-off is
+  that a flood slows `/ip` for everyone, not only for whoever sends it.
+- **Validate the address, don't trust the proxy chain.** The raw Cloud Run
+  URL is public, and there `X-Forwarded-For` is whatever the caller sends. The
+  service parses it with `net/netip` and refuses anything that isn't an
+  address, so a spoofed value can only mislead the person who sent it.
+- **Headers as config, proven by one script.** Security headers and cache
+  rules live in [`firebase.json`](firebase.json).
+  [`scripts/verify.sh`](scripts/verify.sh) boots the emulator and asserts
+  them, and CI, the deploy job and a local run all execute that same file, so
+  a pass means the same thing everywhere.
+- **No keys and no standing rights.** GitHub logs in to Google Cloud through
+  Workload Identity Federation, matched on the repository's numeric ID so a
+  rename can't break it. The deploy account can ship but can't change IAM, so
+  Terraform is applied by hand, and the service runs as an account with no
+  roles at all.
+- **Store nothing.** No cookies, no analytics, and the service's request log
+  is excluded from Cloud Logging. See [Privacy](#privacy).
+
 ## What's in it
 
 | | |
@@ -49,6 +84,17 @@ documentation space, not a real one.
 | **No third parties** | A `'self'`-only CSP, self-hosted fonts and no third-party requests. Verified by [`scripts/verify.sh`](scripts/verify.sh). |
 | **Keyless deploys** | Every PR gets a preview, every push to `main` goes to production, and GitHub logs in to Google Cloud with Workload Identity Federation. |
 | **Infrastructure as code** | The GCP project, Hosting, the custom domain and the repo settings are Terraform in [`infra/`](infra/README.md). |
+
+## By the numbers
+
+| | |
+| --- | --- |
+| **Page load** | About 20 requests, all same-origin. 31 KB over the wire, 19 KB of it the two fonts |
+| **JavaScript** | Five ES modules, about 650 lines, no framework and no build step |
+| **Service** | One Go file, about 110 lines, standard library only |
+| **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 140/100 |
+| **Tests** | 13 unit tests for the page, 5 for the service, 20 assertions in `verify.sh` |
+| **Cost ceiling** | One Cloud Run instance, 10 second timeout |
 
 ## Usage
 
@@ -68,6 +114,13 @@ answers `405`. Use `https://`: plain `http://` gets a redirect rather than the
 address.
 
 On the page:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/demo-dark.gif" />
+    <img src=".github/assets/demo-light.gif" alt="The documentation address 203.0.113.42 scrambles into place, then switches to hex, to binary and back, and the hint confirms it was copied as plain text and as 203.0.113.42/32" width="100%" />
+  </picture>
+</p>
 
 | Key | Does |
 | --- | --- |
@@ -115,6 +168,17 @@ The raw Cloud Run URL is also reachable and its `X-Forwarded-For` is
 caller-controlled. A request that spoofs it only changes what that caller is
 told about themselves. Through Hosting, Google's front end sets the header, so
 the address the page shows is the real one.
+
+## Privacy
+
+The site sets no cookies, runs no analytics and loads nothing from another
+origin. `/ip` reads your address from the request, writes it back and keeps
+nothing: the service doesn't log requests, and Cloud Run's request log for it
+is excluded from Cloud Logging ([`infra/run.tf`](infra/run.tf)). Firebase
+Hosting has no request logging turned on. No address has been stored in the
+project since 4 December 2026; request logs from before that expire after 30
+days. Google, which runs Hosting and Cloud Run, still handles the traffic
+under its own terms.
 
 ## Development
 
@@ -188,6 +252,26 @@ entrance and the footer glitch.
 </details>
 
 <details>
+<summary><strong>README demo</strong></summary>
+
+The animation under [Usage](#usage) is recorded from the page with the `?v4`
+documentation address, one GIF per theme, by
+[`tools/demo/record.js`](tools/demo/record.js). It drives headless Chrome over
+the DevTools protocol, presses the shortcuts and encodes the frames with
+`ffmpeg`, so it needs Chrome and `ffmpeg` (`brew install ffmpeg`). Retake it
+after a visible change to the page:
+
+```sh
+python3 -m http.server 8766 --bind 127.0.0.1 --directory public &
+for theme in light dark; do
+  bun tools/demo/record.js "http://127.0.0.1:8766/?v4" ".github/assets/demo-$theme.gif" "$theme"
+done
+kill %1
+```
+
+</details>
+
+<details>
 <summary><strong>Project layout</strong></summary>
 
 ```
@@ -196,8 +280,9 @@ server/          The /ip service: a standard-library-only Go module for Cloud Ru
 scripts/         verify.sh, the quality gate for CI and deploys
 tests/           Unit tests for public/js, run with bun test (not deployed)
 tools/og/        Source page for the social card (not deployed)
+tools/demo/      Records the README demo GIFs (not deployed)
 infra/           Terraform for GCP, Hosting, the domain and the GitHub repo
-.github/         Workflows, PR and issue templates, Dependabot and the README banner
+.github/         Workflows, PR and issue templates, Dependabot, the README banner and demo
 firebase.json    Hosting config: rewrites, headers, cache policy, emulator port
 ```
 
