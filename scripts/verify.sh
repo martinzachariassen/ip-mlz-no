@@ -47,13 +47,25 @@ bad() { echo "FAIL $1"; fail=1; }
 
 headers() { curl -s -D - -o /dev/null "$1"; }
 
-for header in content-security-policy strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy cross-origin-opener-policy; do
+for header in content-security-policy strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy cross-origin-opener-policy cross-origin-resource-policy; do
   if headers "$base/" | grep -qi "^$header:"; then
     ok "header $header present"
   else
     bad "header $header missing"
   fi
 done
+
+if headers "$base/" | grep -qi '^cross-origin-resource-policy: same-origin'; then
+  ok "resources are same-origin by default"
+else
+  bad "resources are not same-origin by default"
+fi
+
+if headers "$base/assets/social/og.png" | grep -qi '^cross-origin-resource-policy: cross-origin'; then
+  ok "social card can be embedded cross-origin"
+else
+  bad "social card is not cross-origin"
+fi
 
 status="$(curl -s -o /dev/null -w '%{http_code}' "$base/nope")"
 if [ "$status" = "404" ] && curl -s "$base/nope" | grep -q 'http-equiv="refresh" content="0; url=/"'; then
