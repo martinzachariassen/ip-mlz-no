@@ -4,6 +4,52 @@ All notable changes to ip.mlz.no are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-04
+
+### Added
+
+- Light and dark follow the system and remember a choice from the new
+  switch in the corner, with the same circular reveal as mlz.no. The theme
+  is set before first paint, so a dark page never flashes light (#40).
+- Cookie-free visit counts from [analytics.mlz.no](https://github.com/martinzachariassen/analytics-mlz-no):
+  page views, the link to mlz.no and one `copy` event (plain or CIDR). The
+  address is never sent, and no IP address or user agent is stored (#40).
+- A `Cross-Origin-Resource-Policy: same-origin` header, with `cross-origin`
+  for the social card so link previews can still load it (#40).
+- `SECURITY.md`, an OpenSSF Scorecard workflow and unit tests for the page
+  (`bun test`), run by `verify.sh` in CI and before every deploy (#40).
+- A README that explains the design decisions, privacy and the measured
+  numbers, with an animated demo in light and dark (#40).
+
+### Changed
+
+- Colours follow the mlz brand v2 palette; the fonts stay on brand v1. The
+  social card and README banners are regenerated (#40).
+- An unknown path still answers 404, but now only redirects to the home
+  page instead of showing a designed not-found page (#40).
+- The CSP allows `t.mlz.no` for the analytics script and its requests, and
+  nothing else beyond the site itself (#40).
+- `bun run dev` is a small Bun server: `/ip` from the real Go service
+  answering as a documentation address (`DEV_IP` to change it), live reload
+  with styles swapped in place, and a Go restart on `.go` changes. The
+  Hosting emulator stays in `verify.sh` and `bun run dev:hosting` (#40).
+
+### Removed
+
+- The hex and binary views (**H**, **B** and **Esc**) (#40).
+- The glitch effect in the footer (#40).
+- The curl command in the footer and the page descriptions. `/ip` is
+  unchanged and still documented in the README and `llms.txt` (#40).
+
+### Fixed
+
+- The Go service shuts down gracefully on SIGTERM (#40).
+
+### Security
+
+- Cloud Run's request log for the `/ip` service is excluded from Cloud
+  Logging, so no visitor's address is stored (#40).
+
 ## [2.1.2] - 2026-11-22
 
 ### Changed
@@ -119,6 +165,7 @@ follows [Semantic Versioning](https://semver.org/).
   large type, fitted to the screen, with click or **C** to copy and **R** to
   copy as CIDR, light and dark themes, and a plain-text `/ip` endpoint.
 
+[2.2.0]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.0.0...v2.1.0
