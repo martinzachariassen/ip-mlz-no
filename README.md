@@ -189,8 +189,9 @@ devDependency. `server/` is a standard-library-only Go module.
 ```sh
 bun install
 
-bun run dev           # Hosting emulator: http://127.0.0.1:5050
-bun run dev:server    # Go /ip service: http://127.0.0.1:8080/ip
+bun run dev           # site and /ip with live reload: http://127.0.0.1:5051
+bun run dev:server    # only the Go /ip service: http://127.0.0.1:8080/ip
+bun run dev:hosting   # the real Hosting emulator: http://127.0.0.1:5050
 bun run test:server   # go vet and go test
 bun run test:web      # bun test: the address formatting in public/js/format.js
 bun run lint          # biome ci . and a gofmt check
@@ -198,14 +199,31 @@ bun run format        # biome check --write . and gofmt -w
 ./scripts/verify.sh   # runs both test suites, boots the emulator, asserts the contract
 ```
 
-The emulator uses port 5050 because macOS holds 5000 for AirPlay. Add `?v4`,
-`?v6` or `?fail` to the page URL to preview the IPv4 layout, the IPv6 layout
-or the error state without calling `/ip`.
+`bun run dev` is [`scripts/dev.js`](scripts/dev.js), a small Bun server with
+no dependencies. It serves `public/` with the site's security headers from
+`firebase.json` (so a CSP violation shows up locally), minus HSTS and
+`upgrade-insecure-requests`, which only make sense over https. It never caches, and
+proxies `/ip` to the Go service, which it builds and runs on a free port.
+The proxy sets `X-Forwarded-For` the way Hosting does, to a documentation
+address (`203.0.113.42`) instead of the loopback one, so the page behaves as
+in production. Pick another with `DEV_IP`, e.g. `DEV_IP=2001:db8::42` for the
+IPv6 layout or `DEV_IP=nope` for the error state.
+Saving a stylesheet in `public/css/` swaps the styles in place, so the
+address, format and theme stay put; any other file in `public/` reloads the
+page, and a `.go` file rebuilds and restarts the service first. Every
+request is logged with its status and time.
+It doesn't copy Hosting's per-path rules, so check those with `verify.sh` or
+`bun run dev:hosting` (port 5050, because macOS holds 5000 for AirPlay).
+
+Add `?v4`, `?v6` or `?fail` to the page URL to preview the IPv4 layout, the
+IPv6 layout or the error state without calling `/ip`.
 
 [`scripts/verify.sh`](scripts/verify.sh) runs the Go and JavaScript tests,
 then checks the security headers, cache rules, the redirect for unknown paths
 and the `/ip` contract. The Hosting emulator can't run Cloud Run, so `/ip` is
-checked against the Go service directly. It is the quality gate: CI and the deploy job run the same file. A pre-commit hook,
+checked against the Go service directly. It is the quality gate: CI and the
+deploy job run the same file. Stop `bun run dev:hosting` first, because
+`verify.sh` starts its own emulator on port 5050. A pre-commit hook,
 installed by `bun install`, runs `bun run lint`, which also checks `gofmt`.
 
 <details>
@@ -277,7 +295,7 @@ kill %1
 ```
 public/          The site, served as-is: index.html, 404.html, css/, js/, assets/
 server/          The /ip service: a standard-library-only Go module for Cloud Run
-scripts/         verify.sh, the quality gate for CI and deploys
+scripts/         verify.sh, the quality gate for CI and deploys, and dev.js
 tests/           Unit tests for public/js, run with bun test (not deployed)
 tools/og/        Source page for the social card (not deployed)
 tools/demo/      Records the README demo GIFs (not deployed)
