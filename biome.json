@@ -10,7 +10,8 @@
       "public/js/**/*.js",
       "public/css/**/*.css",
       "tests/**/*.js",
-      "tools/**/*.js"
+      "tools/**/*.js",
+      "scripts/**/*.js"
     ]
   },
   "formatter": {

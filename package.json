@@ -13,7 +13,8 @@
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "dev": "firebase emulators:start --only hosting",
+    "dev": "bun scripts/dev.js",
+    "dev:hosting": "firebase emulators:start --only hosting",
     "dev:server": "cd server && go run .",
     "test:server": "cd server && go vet ./... && go test ./...",
     "test:web": "bun test ./tests",

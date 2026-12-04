@@ -7,8 +7,9 @@ plus one Go Cloud Run service (`/ip`). See README.md for the full rationale.
 
 ```sh
 bun install        # setup (Bun, Node 26 and Go via mise)
-bun run dev        # Hosting emulator: http://127.0.0.1:5050 (not 5000: macOS AirPlay)
-bun run dev:server # Go /ip service: http://127.0.0.1:8080/ip
+bun run dev        # site + /ip as 203.0.113.42 (DEV_IP=...), live reload: http://127.0.0.1:5051
+bun run dev:server # only the Go /ip service: http://127.0.0.1:8080/ip
+bun run dev:hosting  # real Hosting emulator: http://127.0.0.1:5050 (not 5000: AirPlay)
 bun run test:server  # go vet + go test
 bun run test:web     # bun test ./tests (public/js/format.js)
 bun run lint       # biome ci . + gofmt check (also the pre-commit hook)
@@ -18,6 +19,9 @@ bun run format     # biome check --write . + gofmt -w
 
 `verify.sh` is the quality gate: CI and the deploy job run the same file.
 Run it after any change to `firebase.json`, `server/`, or `public/404.html`.
+It boots its own emulator on 5050, so stop `dev:hosting` first. `bun run dev`
+(`scripts/dev.js`) only applies the catch-all headers, not Hosting's per-path
+rules, so it doesn't replace `verify.sh`.
 
 PRs also get `deploy-preview` (`preview.yml`): a real GCP login and a
 Hosting preview channel, which catches auth and permission breakage before
