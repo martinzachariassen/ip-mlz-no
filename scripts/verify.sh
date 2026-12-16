@@ -16,7 +16,7 @@ bun run test:server
 bun run test:web
 (cd server && go build -o ../ip-server.bin .)
 
-PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
+LISTEN_HOST=127.0.0.1 PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
 ipserver=$!
 
 bunx firebase-tools emulators:start --only hosting \

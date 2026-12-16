@@ -18,21 +18,25 @@ import (
 const shutdownTimeout = 8 * time.Second
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
-	ln, err := net.Listen("tcp", ":"+port)
+	ln, err := net.Listen("tcp", listenAddr())
 	if err != nil {
 		log.Fatal(err)
 	}
 	if err := run(ctx, ln); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// Cloud Run needs all interfaces; LISTEN_HOST lets local runs stay on loopback.
+func listenAddr() string {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	return net.JoinHostPort(os.Getenv("LISTEN_HOST"), port)
 }
 
 func run(ctx context.Context, ln net.Listener) error {

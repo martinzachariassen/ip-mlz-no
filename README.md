@@ -209,7 +209,8 @@ bun run format        # biome check --write . and gofmt -w
 no dependencies. It serves `public/` with the site's security headers from
 `firebase.json` (so a CSP violation shows up locally), minus HSTS and
 `upgrade-insecure-requests`, which only make sense over https. It never caches, and
-proxies `/ip` to the Go service, which it builds and runs on a free port.
+proxies `/ip` to the Go service, which it builds and runs on a free loopback
+port (`LISTEN_HOST=127.0.0.1`; in production it listens on all interfaces).
 The proxy sets `X-Forwarded-For` the way Hosting does, to a documentation
 address (`203.0.113.42`) instead of the loopback one, so the page behaves as
 in production. Pick another with `DEV_IP`, e.g. `DEV_IP=2001:db8::42` for the

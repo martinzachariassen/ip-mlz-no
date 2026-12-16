@@ -111,3 +111,19 @@ func TestRunShutsDownWhenCancelled(t *testing.T) {
 		t.Error("server still accepts requests after shutdown")
 	}
 }
+
+func TestListenAddr(t *testing.T) {
+	cases := []struct{ host, port, want string }{
+		{"", "", ":8080"},
+		{"", "9000", ":9000"},
+		{"127.0.0.1", "9000", "127.0.0.1:9000"},
+		{"::1", "9000", "[::1]:9000"},
+	}
+	for _, c := range cases {
+		t.Setenv("LISTEN_HOST", c.host)
+		t.Setenv("PORT", c.port)
+		if got := listenAddr(); got != c.want {
+			t.Errorf("LISTEN_HOST=%q PORT=%q: %q, want %q", c.host, c.port, got, c.want)
+		}
+	}
+}
