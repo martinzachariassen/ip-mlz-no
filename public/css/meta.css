@@ -15,6 +15,7 @@
 
 .meta-text {
   display: inline-block;
+  overflow-wrap: anywhere;
 }
 
 .copy-hint {
@@ -43,7 +44,7 @@
   .hero:has(.ip-display[data-copyable])
     .meta:not([data-copied])
     .copy-hint-coarse {
-    opacity: 0.75;
+    opacity: 1;
     translate: none;
   }
 

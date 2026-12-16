@@ -15,14 +15,14 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "dev": "bun scripts/dev.js",
     "dev:hosting": "firebase emulators:start --only hosting",
-    "dev:server": "cd server && go run .",
+    "dev:server": "cd server && LISTEN_HOST=127.0.0.1 go run .",
     "test:server": "cd server && go vet ./... && go test ./...",
     "test:web": "bun test ./tests",
     "format": "biome check --write . && gofmt -w server",
-    "lint": "biome ci . && test -z \"$(gofmt -l server)\""
+    "lint": "biome ci . && out=$(gofmt -l server) && test -z \"$out\""
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
-    "firebase-tools": "^15.37.0"
+    "@biomejs/biome": "^2.6.11",
+    "firebase-tools": "^15.39.0"
   }
 }

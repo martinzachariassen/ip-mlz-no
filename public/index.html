@@ -51,6 +51,7 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/rajdhani-700.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ibm-plex-mono-400.woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
+  <noscript><link rel="stylesheet" href="/css/noscript.css" /></noscript>
   <script defer src="https://t.mlz.no/api/script.js" data-site="6uk3yxaxfr86"></script>
 </head>
 <body>
@@ -64,6 +65,7 @@
     </svg>
   </button>
   <main class="panel">
+    <h1 class="sr-only">what is my ip</h1>
     <section class="hero">
       <button id="ip" class="ip-display" type="button">
         <span id="ip-text" class="ip-text" aria-hidden="true"></span>
@@ -74,6 +76,10 @@
         <span id="meta-text" class="meta-text"></span>
         <span class="copy-hint copy-hint-coarse" aria-hidden="true">tap to copy</span>
       </p>
+
+      <noscript>
+        <p class="meta">javascript is off · your address in plain text: <a href="/ip">/ip</a></p>
+      </noscript>
     </section>
 
     <p id="status" class="sr-only" role="status" aria-atomic="true"></p>
@@ -82,10 +88,6 @@
   <footer class="sig">
     <a href="https://mlz.no/">mlz.no</a>
   </footer>
-
-  <noscript>
-    <p class="meta">JavaScript is required to look up your IP address.</p>
-  </noscript>
 
   <script type="module" src="/js/main.js"></script>
   <script type="module" src="/js/theme-toggle.js"></script>
