@@ -88,7 +88,8 @@ merge. A merge to `main` deploys to prod.
 - `gh-deploy` is only bound to `attribute.deploy_target/production` (the
   `production` environment on `main`) and `gh-preview` to `.../preview`.
   Don't bind either to the whole repository, and don't give either
-  project-wide `iam.serviceAccountUser` or an unconditional storage role.
+  project-wide `iam.serviceAccountUser` or an unconditional storage role
+  that reaches objects (`storage.bucketViewer` only lists buckets).
   `id-token: write` belongs on the jobs that log in, not the workflow.
 
 ## Comments
