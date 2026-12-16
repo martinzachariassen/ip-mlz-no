@@ -128,9 +128,9 @@ function swapMeta(text, copied) {
   );
 }
 
-function flashMeta(text) {
+function flashMeta(text, copied = true) {
   clearTimeout(metaRevertTimer);
-  swapMeta(text, true);
+  swapMeta(text, copied);
   metaRevertTimer = setTimeout(() => swapMeta(state.meta, false), 1500);
 }
 
@@ -138,16 +138,21 @@ let copyTimer;
 async function copyValue(text, confirmText, announceText, format) {
   if (!state.copyable) return;
 
-  ipBtn.dataset.copied = "";
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    delete ipBtn.dataset.copied;
-  }, 1500);
-
   const ok = await copyText(text);
-  if (ok) window.mlz?.track("copy", { format });
-  flashMeta(ok ? confirmText : "copy failed");
+  clearTimeout(copyTimer);
+  if (ok) {
+    ipBtn.dataset.copied = "";
+    copyTimer = setTimeout(() => {
+      delete ipBtn.dataset.copied;
+    }, 1500);
+  } else {
+    delete ipBtn.dataset.copied;
+  }
+  flashMeta(ok ? confirmText : "copy failed", ok);
   announce(ok ? announceText : "Copy failed");
+  if (ok && typeof window.mlz?.track === "function") {
+    window.mlz.track("copy", { format });
+  }
 }
 
 function copyIP() {
