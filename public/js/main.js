@@ -7,6 +7,8 @@ const PLACEHOLDER_IP = {
   v6: "2001:db8:cebd:8e40:1c2b:9f3a:44de:1",
 };
 
+const FAILED_TEXT = "–.–.–.–";
+
 const SHORTCUT_HINT = "press C to copy plain · R for CIDR";
 
 const DEFAULT_TITLE = document.title;
@@ -237,7 +239,7 @@ function twoLineAdvance(text) {
 }
 
 function shownValue() {
-  if (state.failed) return { text: "0.0.0.0", size: "v4" };
+  if (state.failed) return { text: FAILED_TEXT, size: "v4" };
   return { text: state.ip, size: state.family };
 }
 
@@ -295,7 +297,7 @@ function renderFailure() {
   document.title = DEFAULT_TITLE;
   measureAdvances();
   setMeta("no route · can't see you from here");
-  scramble(ipText, "0.0.0.0", { perpetual: true });
+  scramble(ipText, FAILED_TEXT, TIMING.v4);
   announce("Could not determine your IP address");
 }
 
