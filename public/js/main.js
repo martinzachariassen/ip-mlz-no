@@ -47,13 +47,21 @@ const state = {
 const params = new URLSearchParams(location.search);
 const live = !["v4", "v6", "fail"].some((p) => params.has(p));
 
+function timeoutSignal(ms) {
+  if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 async function fetchIP() {
   if (params.has("fail")) throw new Error("forced failure");
   if (params.has("v6")) return PLACEHOLDER_IP.v6;
   if (params.has("v4")) return PLACEHOLDER_IP.v4;
 
   const res = await fetch("/ip", {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    cache: "no-store",
+    signal: timeoutSignal(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`/ip responded ${res.status}`);
   const ip = (await res.text()).trim();
@@ -293,35 +301,41 @@ function renderFailure() {
 
 let lastCheck = 0;
 let checking = false;
+let checkId = 0;
 
-async function refresh() {
-  if (!live || checking || document.hidden) return;
-  if (performance.now() - lastCheck < REFRESH_MIN_MS) return;
+function check() {
+  const id = ++checkId;
   checking = true;
   lastCheck = performance.now();
-  try {
-    const ip = await fetchIP();
-    if (state.failed || ip !== state.ip) render(ip, { changed: true });
-  } catch {
-    // A failed recheck keeps the last address; the next one may succeed.
-  } finally {
-    checking = false;
+  return fetchIP()
+    .then(
+      (ip) => {
+        if (id !== checkId) return;
+        if (state.failed || ip !== state.ip) {
+          render(ip, { changed: state.ip !== "" });
+        }
+      },
+      () => {
+        // A failed recheck keeps the last address; the next one may succeed.
+        if (id === checkId && !state.ip && !state.failed) renderFailure();
+      },
+    )
+    .finally(() => {
+      if (id === checkId) checking = false;
+    });
+}
+
+function refresh() {
+  if (!live || document.hidden) return;
+  if (!state.failed) {
+    if (checking || performance.now() - lastCheck < REFRESH_MIN_MS) return;
   }
+  check();
 }
 
 function boot() {
   const fontsReady = document.fonts?.ready ?? Promise.resolve();
-  lastCheck = performance.now();
-  fetchIP().then(
-    (ip) => {
-      render(ip);
-      fontsReady.then(measureAdvances);
-    },
-    () => {
-      renderFailure();
-      fontsReady.then(measureAdvances);
-    },
-  );
+  check().then(() => fontsReady.then(measureAdvances));
 
   document.addEventListener("visibilitychange", refresh);
   addEventListener("online", refresh);
