@@ -45,7 +45,12 @@
 }
 
 @media (max-height: 420px) {
+  body {
+    flex-direction: column;
+  }
+
   .sig {
-    display: none;
+    position: static;
+    margin-top: var(--gutter);
   }
 }

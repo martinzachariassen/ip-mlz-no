@@ -15,6 +15,7 @@
 
 .meta-text {
   display: inline-block;
+  overflow-wrap: anywhere;
 }
 
 .copy-hint {
