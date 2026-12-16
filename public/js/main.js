@@ -274,6 +274,7 @@ function render(ip, { changed = false } = {}) {
   state.failed = false;
 
   ipBtn.classList.remove("is-failed");
+  ipBtn.removeAttribute("aria-disabled");
   setCopyable(true);
   ipLabel.textContent = `Copy IP address ${ip}`;
   document.title = `${ip} · ip.mlz.no`;
@@ -292,6 +293,7 @@ function renderFailure() {
   state.failed = true;
   setCopyable(false);
   ipBtn.classList.add("is-failed");
+  ipBtn.setAttribute("aria-disabled", "true");
   ipBtn.dataset.version = "v4";
   ipLabel.textContent = "IP address unavailable";
   document.title = DEFAULT_TITLE;
