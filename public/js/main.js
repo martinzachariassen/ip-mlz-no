@@ -1,5 +1,5 @@
 import { copyText } from "./clipboard.js";
-import { familyOf, toCIDR } from "./format.js";
+import { familyOf, isAddress, toCIDR } from "./format.js";
 import { buildCells, groupCells, scramble } from "./scramble.js";
 
 const PLACEHOLDER_IP = {
@@ -57,7 +57,7 @@ async function fetchIP() {
   });
   if (!res.ok) throw new Error(`/ip responded ${res.status}`);
   const ip = (await res.text()).trim();
-  if (!ip) throw new Error("/ip returned no address");
+  if (!isAddress(ip)) throw new Error("/ip returned no address");
   return ip;
 }
 
