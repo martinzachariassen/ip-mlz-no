@@ -35,7 +35,8 @@ merge. A merge to `main` deploys to prod.
   Cloud Run service `ip-go` by `deploy.yml`. Hosting rewrites `/ip` to it.
 - `firebase.json`: rewrites, security headers, cache policy (JSONC).
 - `infra/`: Terraform for the GCP and GitHub setup (project, APIs, WIF,
-  deploy service account and roles, the `ip-go-runtime` service account,
+  production and preview deploy service accounts and roles, the
+  `ip-go-runtime` service account,
   the `ip-go` request-log exclusion,
   Hosting site and domain, repo
   settings and ruleset). Run plan and apply by hand with tokens from the
@@ -84,6 +85,11 @@ merge. A merge to `main` deploys to prod.
   `firebase deploy`). Don't move them into Terraform.
 - WIF matches on the repository's numeric ID (`infra/wif.tf`), not its name,
   so a rename can't break deploys again.
+- `gh-deploy` is only bound to `attribute.deploy_target/production` (the
+  `production` environment on `main`) and `gh-preview` to `.../preview`.
+  Don't bind either to the whole repository, and don't give either
+  project-wide `iam.serviceAccountUser` or an unconditional storage role.
+  `id-token: write` belongs on the jobs that log in, not the workflow.
 
 ## Comments
 

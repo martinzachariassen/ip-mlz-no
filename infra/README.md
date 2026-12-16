@@ -3,7 +3,8 @@
 Everything about how ip.mlz.no is *set up* in Google Cloud and GitHub,
 written down as Terraform: the project, its APIs, Firebase Hosting and the
 custom domain, the keyless deploy login (Workload Identity Federation), the
-deploy service account and its roles, the role-less account the `/ip`
+production and preview deploy service accounts and their roles, the
+role-less account the `/ip`
 service runs as, the exclusion that keeps its request log (and so callers'
 addresses) out of Cloud Logging, and the repository's
 settings, variables, environments and branch rules.
@@ -32,8 +33,8 @@ Each file covers one topic. A good reading order:
 1. `versions.tf`: Terraform and provider versions, and where state is kept.
 2. `variables.tf`: names and IDs, defined once.
 3. `project.tf`: the project, Firebase, APIs.
-4. `wif.tf`: how GitHub Actions logs in to GCP without a key. This is the part
-   that broke when the repo was renamed.
+4. `wif.tf`: how GitHub Actions logs in to GCP without a key, and which jobs
+   get which account. This is the part that broke when the repo was renamed.
 5. `run.tf`, `hosting.tf`, `github.tf`, `state.tf`.
 
 Things worth knowing when reading:
@@ -43,8 +44,15 @@ Things worth knowing when reading:
   references to order its work, and they keep values from drifting apart. The
   repo ID in the WIF condition comes from `github_repository.this`. The GitHub
   variables come from the GCP resources.
-- **`for_each`** creates one instance per item in a set. That's how the seven
-  IAM roles and the API list each stay a single readable list.
+- **`for_each`** creates one instance per item in a set. That's how the deploy
+  roles and the API list each stay a single readable list.
+- **Who gets which account.** `attribute.deploy_target` in `wif.tf` is
+  `production` only for a job in the `production` environment on `main`, and
+  `preview` only for a `pull_request` job in the `preview` environment.
+  `gh-deploy` (Cloud Run, Hosting) is bound to the first, `gh-preview`
+  (Hosting, plus read-only Cloud Run) to the second. Each environment's `GCP_SERVICE_ACCOUNT`
+  variable (`github.tf`) tells the workflow which one to ask for, and the
+  `production` environment only accepts runs from `main`.
 - **`prevent_destroy`** marks resources that must never be deleted: the
   project, the repository and the state bucket. Terraform refuses to plan a
   destroy for them.

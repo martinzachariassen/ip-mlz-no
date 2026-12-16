@@ -66,9 +66,10 @@ documentation space, not a real one.
   a pass means the same thing everywhere.
 - **No keys and no standing rights.** GitHub logs in to Google Cloud through
   Workload Identity Federation, matched on the repository's numeric ID so a
-  rename can't break it. The deploy account can ship but can't change IAM, so
-  Terraform is applied by hand, and the service runs as an account with no
-  roles at all.
+  rename can't break it. Only the `production` environment on `main` gets the
+  deploy account, and PR previews get a second account that can only touch
+  Hosting and read Cloud Run. Neither can change project IAM, so Terraform is applied by hand,
+  and the service runs as an account with no roles at all.
 - **Count visits, store no one.** Visits and clicks go to my own cookie-free
   [analytics.mlz.no](https://github.com/martinzachariassen/analytics-mlz-no),
   which keeps no address, and the service's request log is excluded from Cloud
@@ -328,14 +329,16 @@ firebase.json    Hosting config: rewrites, headers, cache policy, emulator port
 | [`scorecard.yml`](.github/workflows/scorecard.yml) | Push to `main`, weekly, manual | Runs [OpenSSF Scorecard](https://scorecard.dev) and publishes the result to code scanning and the public Scorecard API |
 
 Workflows authenticate to Google Cloud with Workload Identity Federation, so
-the repository stores no long-lived credentials. Fork and Dependabot PRs skip
-the preview because GitHub gives them no OIDC token.
+the repository stores no long-lived credentials. The production account is
+only handed to jobs in the `production` environment on `main`, and previews
+use a separate account limited to Firebase Hosting and read-only Cloud Run. Fork and Dependabot PRs
+skip the preview because GitHub gives them no OIDC token.
 
 ## Infrastructure
 
 The Google Cloud and GitHub setup is Terraform in [`infra/`](infra/): the
-project and its APIs, Hosting and the custom domain, the deploy login and its
-roles, the service's runtime account, the exclusion that keeps its request log
+project and its APIs, Hosting and the custom domain, the deploy logins and
+their roles, the service's runtime account, the exclusion that keeps its request log
 out of Cloud Logging, and the repository settings
 and branch ruleset. The service and the site content are not in Terraform.
 They ship from `deploy.yml`, with Cloud Build and `firebase deploy`. `plan`

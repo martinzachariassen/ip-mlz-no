@@ -10,13 +10,19 @@ env:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   auth:
     name: gcp-auth
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    # The production login only works for this environment on main.
+    environment:
+      name: production
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
