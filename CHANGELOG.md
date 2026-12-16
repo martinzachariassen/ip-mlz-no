@@ -4,6 +4,46 @@ All notable changes to ip.mlz.no are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.1] - 2026-12-16
+
+### Changed
+
+- Deploys log in to Google Cloud with two narrower accounts: production
+  only from the `production` environment on `main`, and pull request
+  previews with an account limited to Hosting and read-only Cloud Run. The
+  production account lost its project-wide service account and storage
+  rights (#60, #66).
+- `bun run lint` (and so the pre-commit hook) now fails on unformatted Go
+  code. `bun run dev` answers 400 to a malformed path, stops the Go service
+  when it exits, and serves `/ip` on 127.0.0.1 only (#61).
+- `verify.sh` refuses to run against a port that is already taken, compares
+  the full `/ip` body, checks every CSP directive it relies on and the
+  cache rules for scripts and styles, and prints the logs when it fails
+  (#62).
+- Dependencies: Biome 2.6.11, firebase-tools 15.39.0 and
+  `jdx/mise-action` 5.5.0 (#43, #44, efd7781).
+
+### Fixed
+
+- Every `/ip` response is `no-store`, including errors such as `/ip/`,
+  which a CDN could otherwise keep for ten minutes. An empty first
+  `X-Forwarded-For` value is rejected instead of answered with the proxy's
+  address (#55).
+- A copy that fails is no longer shown as copied (#56).
+- A response from `/ip` that isn't an address shows the failure state
+  instead of being displayed (#57).
+- After a failed lookup, the page retries as soon as it is back online or
+  in focus, and an older lookup can no longer overwrite a newer one. It
+  also works in browsers without `AbortSignal.timeout` (#59).
+- The failure state settles on `–.–.–.–` instead of cycling through random
+  IPv4-like digits (#63).
+- Without JavaScript the page shows a centred message with a link to
+  `/ip`, and hides the controls that can't work (#64).
+- The CIDR confirmation wraps on narrow screens, and the footer link stays
+  visible on short ones (#58).
+- Screen readers get a page heading, the "tap to copy" hint meets AA
+  contrast, and the button is marked disabled in the failure state (#65).
+
 ## [2.2.0] - 2026-12-04
 
 ### Added
@@ -165,6 +205,7 @@ follows [Semantic Versioning](https://semver.org/).
   large type, fitted to the screen, with click or **C** to copy and **R** to
   copy as CIDR, light and dark themes, and a plain-text `/ip` endpoint.
 
+[2.2.1]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/martinzachariassen/ip-mlz-no/compare/v2.1.0...v2.1.1
