@@ -65,6 +65,14 @@ resource "google_project_iam_member" "deploy_run_sources" {
   }
 }
 
+# It finds that bucket with storage.buckets.list, a project-level permission
+# no bucket condition can match. This role reads bucket metadata, not objects.
+resource "google_project_iam_member" "deploy_list_buckets" {
+  project = google_project.this.project_id
+  role    = "roles/storage.bucketViewer"
+  member  = google_service_account.deploy.member
+}
+
 resource "google_service_account_iam_member" "deploy_act_as_runtime" {
   service_account_id = google_service_account.ip_runtime.name
   role               = "roles/iam.serviceAccountUser"
