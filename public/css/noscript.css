@@ -1,0 +1,14 @@
+.theme-toggle,
+.ip-display,
+#meta {
+  display: none;
+}
+
+.hero noscript .meta {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.hero noscript a {
+  color: var(--accent);
+}

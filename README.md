@@ -140,7 +140,8 @@ Browser ──► Firebase Hosting ──► static files from public/
 
 - `public/index.html` is the page, with styles split by concern in
   `public/css/` (tokens, base, ip-display, meta, footer, theme-toggle, motion) and
-  `style.css` as the entry point.
+  `style.css` as the entry point. `noscript.css` loads only when JavaScript
+  is off: it hides the controls and leaves a link to the plain-text `/ip`.
 - `theme-init.js` runs in `<head>` before first paint and sets `data-theme`
   from the stored choice or the system, so a dark page never flashes light.
   `theme-toggle.js` is the switch.
