@@ -38,7 +38,7 @@ cleanup() {
 }
 trap 'echo "FAIL line $LINENO exited with $?: $BASH_COMMAND"' ERR
 
-PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
+LISTEN_HOST=127.0.0.1 PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
 ipserver=$!
 
 bunx firebase-tools emulators:start --only hosting \
