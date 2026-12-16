@@ -68,7 +68,7 @@ documentation space, not a real one.
   Workload Identity Federation, matched on the repository's numeric ID so a
   rename can't break it. Only the `production` environment on `main` gets the
   deploy account, and PR previews get a second account that can only touch
-  Hosting. Neither can change project IAM, so Terraform is applied by hand,
+  Hosting and read Cloud Run. Neither can change project IAM, so Terraform is applied by hand,
   and the service runs as an account with no roles at all.
 - **Count visits, store no one.** Visits and clicks go to my own cookie-free
   [analytics.mlz.no](https://github.com/martinzachariassen/analytics-mlz-no),
@@ -331,7 +331,7 @@ firebase.json    Hosting config: rewrites, headers, cache policy, emulator port
 Workflows authenticate to Google Cloud with Workload Identity Federation, so
 the repository stores no long-lived credentials. The production account is
 only handed to jobs in the `production` environment on `main`, and previews
-use a separate account limited to Firebase Hosting. Fork and Dependabot PRs
+use a separate account limited to Firebase Hosting and read-only Cloud Run. Fork and Dependabot PRs
 skip the preview because GitHub gives them no OIDC token.
 
 ## Infrastructure

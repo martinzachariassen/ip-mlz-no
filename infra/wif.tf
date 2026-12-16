@@ -92,8 +92,10 @@ resource "google_service_account" "preview" {
 }
 
 locals {
+  # Hosting checks that the /ip rewrite's Cloud Run service exists.
   preview_roles = toset([
     "roles/firebasehosting.admin",
+    "roles/run.viewer",
     "roles/serviceusage.serviceUsageConsumer",
   ])
 }

@@ -50,7 +50,7 @@ Things worth knowing when reading:
   `production` only for a job in the `production` environment on `main`, and
   `preview` only for a `pull_request` job in the `preview` environment.
   `gh-deploy` (Cloud Run, Hosting) is bound to the first, `gh-preview`
-  (Hosting only) to the second. Each environment's `GCP_SERVICE_ACCOUNT`
+  (Hosting, plus read-only Cloud Run) to the second. Each environment's `GCP_SERVICE_ACCOUNT`
   variable (`github.tf`) tells the workflow which one to ask for, and the
   `production` environment only accepts runs from `main`.
 - **`prevent_destroy`** marks resources that must never be deleted: the
