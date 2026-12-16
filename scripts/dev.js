@@ -56,7 +56,7 @@ async function startGo() {
     return false;
   }
   go = Bun.spawn([goBinary], {
-    env: { ...process.env, PORT: String(IP_PORT) },
+    env: { ...process.env, LISTEN_HOST: "127.0.0.1", PORT: String(IP_PORT) },
     stdout: "inherit",
     stderr: "inherit",
   });
@@ -74,9 +74,11 @@ async function restartGo() {
   await go?.exited;
   return startGo();
 }
-function stop() {
+function cleanup() {
   go?.kill();
   rmSync(goBinary, { force: true });
+}
+function stop() {
   process.exit(0);
 }
 
@@ -217,7 +219,15 @@ async function handle(req) {
     }
   }
 
-  const rel = decodeURIComponent(url.pathname);
+  let rel;
+  try {
+    rel = decodeURIComponent(url.pathname);
+  } catch {
+    return new Response("bad request\n", {
+      status: 400,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+    });
+  }
   const path = resolve(pub, `.${rel === "/" ? "/index.html" : rel}`);
   const hidden = rel.split("/").some((part) => part.startsWith("."));
   if (
@@ -266,3 +276,5 @@ console.log(
 
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
+process.on("SIGHUP", stop);
+process.on("exit", cleanup);
