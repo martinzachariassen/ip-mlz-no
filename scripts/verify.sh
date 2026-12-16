@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PORT="${PORT:-5050}"
+PORT=5050
 IP_PORT="${IP_PORT:-8081}"
 PROJECT="${PROJECT:-what-is-my-ip-f7210}"
 
@@ -12,35 +12,67 @@ ipbase="http://127.0.0.1:$IP_PORT"
 log="emulator.log"
 iplog="ip-server.log"
 
+in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+for port in "$PORT" "$IP_PORT"; do
+  if in_use "$port"; then
+    echo "FAIL port $port is already in use; stop whatever holds it (bun run dev:hosting?)"
+    exit 1
+  fi
+done
+
 bun run test:server
 bun run test:web
 (cd server && go build -o ../ip-server.bin .)
 
-PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
+dump_logs() {
+  echo "--- emulator log ---"
+  cat "$log"
+  echo "--- ip server log ---"
+  cat "$iplog"
+}
+cleanup() {
+  status=$?
+  kill "$server" "$ipserver" 2>/dev/null || true
+  rm -f ip-server.bin
+  if [ "$status" -ne 0 ]; then dump_logs; fi
+}
+trap 'echo "FAIL line $LINENO exited with $?: $BASH_COMMAND"' ERR
+
+LISTEN_HOST=127.0.0.1 PORT="$IP_PORT" ./ip-server.bin > "$iplog" 2>&1 &
 ipserver=$!
 
 bunx firebase-tools emulators:start --only hosting \
   --project "$PROJECT" > "$log" 2>&1 &
 server=$!
-trap 'kill "$server" "$ipserver" 2>/dev/null || true; rm -f ip-server.bin' EXIT
+trap cleanup EXIT
 
 up=0
 for _ in $(seq 1 120); do
+  kill -0 "$server" 2>/dev/null || break
   if curl -sf -o /dev/null "$base/"; then up=1; break; fi
   sleep 0.5
 done
+if ! kill -0 "$server" 2>/dev/null; then
+  echo "FAIL emulator exited before or while starting"
+  exit 1
+fi
 if [ "$up" != "1" ]; then
-  echo "FAIL emulator never came up on $base (port taken?)"
-  echo "--- emulator log ---"
-  cat "$log"
+  echo "FAIL emulator never came up on $base"
   exit 1
 fi
 
-# The Hosting emulator can't run Cloud Run, so /ip is checked on the Go server.
+# The emulator would proxy /ip to the production Cloud Run service when gcloud
+# credentials are present, so /ip is checked on the local build instead.
+up=0
 for _ in $(seq 1 20); do
-  curl -sf -o /dev/null "$ipbase/ip" && break
+  kill -0 "$ipserver" 2>/dev/null || break
+  if curl -sf -o /dev/null "$ipbase/ip"; then up=1; break; fi
   sleep 0.5
 done
+if [ "$up" != "1" ]; then
+  echo "FAIL ip server never came up on $ipbase"
+  exit 1
+fi
 
 fail=0
 ok()  { echo "ok   $1"; }
@@ -62,7 +94,7 @@ else
   bad "resources are not same-origin by default"
 fi
 
-csp="$(headers "$base/" | grep -i '^content-security-policy:')"
+csp="$(headers "$base/" | tr -d '\r' | awk 'tolower($0) ~ /^content-security-policy:/')"
 if curl -s "$base/" | grep -qF 'src="https://t.mlz.no/api/script.js"' &&
   echo "$csp" | grep -qi "script-src 'self' https://t.mlz.no;" &&
   echo "$csp" | grep -qi "connect-src 'self' https://t.mlz.no;"; then
@@ -70,6 +102,14 @@ if curl -s "$base/" | grep -qF 'src="https://t.mlz.no/api/script.js"' &&
 else
   bad "the analytics.mlz.no tracker is missing or the CSP blocks it"
 fi
+
+for directive in "base-uri 'none'" "object-src 'none'" "frame-ancestors 'none'" "form-action 'none'"; do
+  if grep -qiE "[:;] *$directive *(;|\$)" <<<"$csp"; then
+    ok "CSP has $directive"
+  else
+    bad "CSP is missing $directive"
+  fi
+done
 
 if headers "$base/assets/social/og.png" | grep -qi '^cross-origin-resource-policy: cross-origin'; then
   ok "social card can be embedded cross-origin"
@@ -106,11 +146,26 @@ else
   ok "favicon is served and not immutable"
 fi
 
-plain="$(curl -s "$ipbase/ip")"
-if echo "$plain" | grep -qE '^[0-9a-fA-F:.]+$'; then
+for path in /js/main.js /css/style.css; do
+  if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base$path")" != "200" ]; then
+    bad "$path is not served (cannot check its cache policy)"
+  elif cache="$(headers "$base$path" | tr -d '\r' | awk 'tolower($0) ~ /^cache-control:/')" &&
+    grep -qi 'must-revalidate' <<<"$cache" &&
+    ! grep -qi 'immutable' <<<"$cache"; then
+    ok "$path is revalidated and not immutable"
+  else
+    bad "$path is not revalidated or is immutable (got: $cache)"
+  fi
+done
+
+expected=$'203.0.113.7\n'
+plain="$(curl -s -H 'X-Forwarded-For: 203.0.113.7' "$ipbase/ip"; echo .)"
+plain="${plain%.}"
+if [ "$plain" = "$expected" ] &&
+  grep -qi '^content-type: text/plain' <<<"$(headers "$ipbase/ip")"; then
   ok "/ip returns a bare address as plain text"
 else
-  bad "/ip did not return a bare address (got: $plain)"
+  bad "/ip did not return the bare address as text/plain (got: $(printf %q "$plain"))"
 fi
 
 if headers "$ipbase/ip" | grep -qi '^cache-control:.*no-store'; then
@@ -147,10 +202,8 @@ else
   bad "/ip accepted POST (status $status)"
 fi
 
-if [ "$fail" -ne 0 ]; then
-  echo "--- emulator log ---"
-  cat "$log"
-  echo "--- ip server log ---"
-  cat "$iplog"
+if ! kill -0 "$server" 2>/dev/null; then
+  bad "emulator exited during the checks"
 fi
+
 exit "$fail"

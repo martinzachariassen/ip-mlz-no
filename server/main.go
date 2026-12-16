@@ -18,21 +18,25 @@ import (
 const shutdownTimeout = 8 * time.Second
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
-	ln, err := net.Listen("tcp", ":"+port)
+	ln, err := net.Listen("tcp", listenAddr())
 	if err != nil {
 		log.Fatal(err)
 	}
 	if err := run(ctx, ln); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// Cloud Run needs all interfaces; LISTEN_HOST lets local runs stay on loopback.
+func listenAddr() string {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	return net.JoinHostPort(os.Getenv("LISTEN_HOST"), port)
 }
 
 func run(ctx context.Context, ln net.Listener) error {
@@ -67,7 +71,13 @@ func run(ctx context.Context, ln net.Listener) error {
 func newHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ip", handleIP)
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "no-store, private")
+		h.Set("X-Robots-Tag", "noindex")
+		h.Set("X-Content-Type-Options", "nosniff")
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func handleIP(w http.ResponseWriter, r *http.Request) {
@@ -81,9 +91,6 @@ func handleIP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Set("Cache-Control", "no-store, private")
-	h.Set("X-Robots-Tag", "noindex")
-
 	addr, ok := clientAddr(r)
 	if !ok {
 		w.WriteHeader(http.StatusBadGateway)
@@ -96,8 +103,11 @@ func handleIP(w http.ResponseWriter, r *http.Request) {
 // X-Forwarded-For is caller-controlled on the raw Cloud Run URL, so anything
 // that isn't an address must not be echoed.
 func clientAddr(r *http.Request) (string, bool) {
-	raw := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For"), ",")[0])
-	if raw == "" {
+	var raw string
+	if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
+		first, _, _ := strings.Cut(xff[0], ",")
+		raw = strings.TrimSpace(first)
+	} else {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
 			host = r.RemoteAddr

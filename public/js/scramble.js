@@ -32,13 +32,7 @@ export function buildCells(target) {
 }
 
 export function scramble(el, target, opts = {}) {
-  const {
-    duration = 900,
-    charDuration = 380,
-    churn = 50,
-    hold = 80,
-    perpetual = false,
-  } = opts;
+  const { duration = 900, charDuration = 380, churn = 50, hold = 80 } = opts;
   const pool = /[a-f]/i.test(target) ? HEX : DIGITS;
 
   cancelAnimationFrame(frames.get(el));
@@ -51,14 +45,7 @@ export function scramble(el, target, opts = {}) {
 
   delete el.dataset.scrambling;
 
-  if (reduced.matches) {
-    if (perpetual) {
-      cells.forEach((c) => {
-        c.classList.add("is-scrambling");
-      });
-    }
-    return Promise.resolve();
-  }
+  if (reduced.matches) return Promise.resolve();
 
   const live = [];
   for (let i = 0; i < n; i++) if (!SEPARATOR.test(chars[i])) live.push(i);
@@ -91,7 +78,7 @@ export function scramble(el, target, opts = {}) {
         const s = slot[i];
         if (!s) continue;
 
-        const locked = !perpetual && t >= s.end;
+        const locked = t >= s.end;
         if (locked) {
           if (cells[i].textContent !== chars[i])
             cells[i].textContent = chars[i];
@@ -99,7 +86,7 @@ export function scramble(el, target, opts = {}) {
           continue;
         }
 
-        if (perpetual || t >= s.start) {
+        if (t >= s.start) {
           if (reroll || !glyph[i]) {
             let c;
             do {
@@ -113,7 +100,7 @@ export function scramble(el, target, opts = {}) {
         }
       }
 
-      if (perpetual || t < total) {
+      if (t < total) {
         frames.set(el, requestAnimationFrame(step));
       } else {
         cells.forEach((c, i) => {
