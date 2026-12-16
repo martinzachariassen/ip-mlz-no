@@ -96,7 +96,7 @@ documentation space, not a real one.
 | **JavaScript** | Five ES modules and one blocking theme script, about 600 lines, no framework and no build step |
 | **Service** | One Go file, about 110 lines, standard library only |
 | **Security headers** | [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=ip.mlz.no) A+, 135/100 |
-| **Tests** | 22 checks in `verify.sh` against the real headers, cache rules and service, run by CI and before every deploy, plus unit tests for the service and the page |
+| **Tests** | 28 checks in `verify.sh` against the real headers, cache rules and service, run by CI and before every deploy, plus unit tests for the service and the page |
 | **Cost ceiling** | One Cloud Run instance, 10 second timeout |
 
 ## Usage
@@ -227,11 +227,13 @@ IPv6 layout or the error state without calling `/ip`.
 
 [`scripts/verify.sh`](scripts/verify.sh) runs the Go and JavaScript tests,
 then checks the security headers, cache rules, the redirect for unknown paths
-and the `/ip` contract. The Hosting emulator can't run Cloud Run, so `/ip` is
-checked against the Go service directly. It is the quality gate: CI and the
-deploy job run the same file. Stop `bun run dev:hosting` first, because
-`verify.sh` starts its own emulator on port 5050. A pre-commit hook,
-installed by `bun install`, runs `bun run lint`, which also checks `gofmt`.
+and the `/ip` contract. With gcloud credentials the Hosting emulator would
+proxy `/ip` to the production Cloud Run service, so `/ip` is checked against
+a local build of the Go service instead. It is the quality gate: CI and the
+deploy job run the same file. Stop `bun run dev:hosting` first: `verify.sh`
+starts its own emulator on port 5050 and refuses to run if the port is
+taken. A pre-commit hook, installed by `bun install`, runs `bun run lint`,
+which also checks `gofmt`.
 
 <details>
 <summary><strong>Social card</strong></summary>
