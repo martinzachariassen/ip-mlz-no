@@ -19,6 +19,9 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository_id"       = "assertion.repository_id"
     "attribute.repository_owner"    = "assertion.repository_owner"
     "attribute.repository_owner_id" = "assertion.repository_owner_id"
+    # The sub claim carries the environment only for jobs that name one, and
+    # always ends with it; the environment claim itself is absent otherwise.
+    "attribute.deploy_target" = "assertion.sub.endsWith(':environment:production') && assertion.ref == 'refs/heads/main' ? 'production' : assertion.sub.endsWith(':environment:preview') && assertion.event_name == 'pull_request' ? 'preview' : 'none'"
   }
 
   # Numeric IDs, not names: a rename broke every deploy once.
@@ -28,6 +31,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 resource "google_service_account" "deploy" {
   account_id   = "gh-deploy"
   display_name = "GitHub Actions deployer"
+  description  = "Production deploys from main: Cloud Run and Firebase Hosting."
 }
 
 locals {
@@ -35,10 +39,8 @@ locals {
     "roles/artifactregistry.writer",
     "roles/cloudbuild.builds.editor",
     "roles/firebasehosting.admin",
-    "roles/iam.serviceAccountUser",
     "roles/run.admin",
     "roles/serviceusage.serviceUsageConsumer",
-    "roles/storage.admin",
   ])
 }
 
@@ -50,8 +52,62 @@ resource "google_project_iam_member" "deploy" {
   member  = google_service_account.deploy.member
 }
 
+# gcloud run deploy --source uploads to a run-sources-* bucket it created;
+# the condition keeps the state bucket out of reach.
+resource "google_project_iam_member" "deploy_run_sources" {
+  project = google_project.this.project_id
+  role    = "roles/storage.admin"
+  member  = google_service_account.deploy.member
+
+  condition {
+    title      = "run-sources buckets"
+    expression = "resource.name.startsWith('projects/_/buckets/run-sources-${var.project_id}-')"
+  }
+}
+
+resource "google_service_account_iam_member" "deploy_act_as_runtime" {
+  service_account_id = google_service_account.ip_runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = google_service_account.deploy.member
+}
+
+# Cloud Build runs source deploys as the Compute Engine default account, and
+# submitting a build needs actAs on it.
+resource "google_service_account_iam_member" "deploy_act_as_build" {
+  service_account_id = "projects/${google_project.this.project_id}/serviceAccounts/${google_project.this.number}-compute@developer.gserviceaccount.com"
+  role               = "roles/iam.serviceAccountUser"
+  member             = google_service_account.deploy.member
+}
+
 resource "google_service_account_iam_member" "deploy_wif" {
   service_account_id = google_service_account.deploy.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${github_repository.this.repo_id}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.deploy_target/production"
+}
+
+resource "google_service_account" "preview" {
+  account_id   = "gh-preview"
+  display_name = "GitHub Actions preview deployer"
+  description  = "Firebase Hosting preview channels for pull requests."
+}
+
+locals {
+  preview_roles = toset([
+    "roles/firebasehosting.admin",
+    "roles/serviceusage.serviceUsageConsumer",
+  ])
+}
+
+resource "google_project_iam_member" "preview" {
+  for_each = local.preview_roles
+
+  project = google_project.this.project_id
+  role    = each.value
+  member  = google_service_account.preview.member
+}
+
+resource "google_service_account_iam_member" "preview_wif" {
+  service_account_id = google_service_account.preview.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.deploy_target/preview"
 }

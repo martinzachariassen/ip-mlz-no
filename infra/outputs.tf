@@ -4,8 +4,13 @@ output "workload_identity_provider" {
 }
 
 output "deploy_service_account" {
-  description = "Service account the workflows impersonate."
+  description = "Service account production deploys from main impersonate."
   value       = google_service_account.deploy.email
+}
+
+output "preview_service_account" {
+  description = "Service account pull request previews impersonate."
+  value       = google_service_account.preview.email
 }
 
 output "ip_runtime_service_account" {

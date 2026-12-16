@@ -10,7 +10,6 @@ env:
 
 permissions:
   contents: read
-  id-token: write
 
 # An in-flight run finishes rather than shipping half-uploaded assets.
 concurrency:
@@ -42,8 +41,12 @@ jobs:
   deploy:
     name: deploy to Cloud Run + Firebase Hosting
     needs: verify
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     environment:
       name: production
       url: https://ip.mlz.no

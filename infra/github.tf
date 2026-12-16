@@ -57,17 +57,37 @@ resource "github_actions_variable" "wif_provider" {
   value         = google_iam_workload_identity_pool_provider.github.name
 }
 
-resource "github_actions_variable" "deploy_sa" {
-  repository    = github_repository.this.name
-  variable_name = "GCP_SERVICE_ACCOUNT"
-  value         = google_service_account.deploy.email
-}
-
 resource "github_repository_environment" "this" {
   for_each = toset(["preview", "production"])
 
   repository  = github_repository.this.name
   environment = each.value
+
+  dynamic "deployment_branch_policy" {
+    for_each = each.value == "production" ? [1] : []
+    content {
+      protected_branches     = false
+      custom_branch_policies = true
+    }
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "production_main" {
+  repository     = github_repository.this.name
+  environment    = github_repository_environment.this["production"].environment
+  branch_pattern = "main"
+}
+
+resource "github_actions_environment_variable" "deploy_sa" {
+  for_each = {
+    preview    = google_service_account.preview.email
+    production = google_service_account.deploy.email
+  }
+
+  repository    = github_repository.this.name
+  environment   = github_repository_environment.this[each.key].environment
+  variable_name = "GCP_SERVICE_ACCOUNT"
+  value         = each.value
 }
 
 resource "github_repository_ruleset" "main" {
