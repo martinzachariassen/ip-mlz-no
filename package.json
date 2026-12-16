@@ -22,7 +22,7 @@
     "lint": "biome ci . && out=$(gofmt -l server) && test -z \"$out\""
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
-    "firebase-tools": "^15.37.0"
+    "@biomejs/biome": "^2.6.11",
+    "firebase-tools": "^15.39.0"
   }
 }
