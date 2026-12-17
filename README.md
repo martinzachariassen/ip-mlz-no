@@ -240,18 +240,13 @@ which also checks `gofmt`.
 <details>
 <summary><strong>Social card</strong></summary>
 
-`public/assets/social/og.png` (the 1200×630 Open Graph image) is rendered from
-[`tools/og/og.html`](tools/og/og.html) using the site's tokens and fonts (light
-theme). Regenerate it whenever those or the hint text change:
-
-```sh
-python3 -m http.server 8765 --bind 127.0.0.1 &   # serve the repo root
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
-  --hide-scrollbars --window-size=1200,630 --force-device-scale-factor=1 \
-  --virtual-time-budget=4000 --screenshot=public/assets/social/og.png \
-  http://127.0.0.1:8765/tools/og/og.html
-kill %1
-```
+`public/assets/social/og.png` (the 1200×630 Open Graph image) and
+`.github/assets/social-preview.png` (the 1280×640 GitHub social preview) are
+rendered with the other mlz cards from one template in
+[mlz-no](https://github.com/martinzachariassen/mlz-no) (`tools/og/`, `bun run
+og`) and copied here. Change the card there; bump the `?v=` on `og:image` in
+`public/index.html` so link previews fetch the new one. The GitHub preview is
+uploaded by hand under Settings → Social preview.
 
 </details>
 
@@ -308,7 +303,6 @@ public/          The site, served as-is: index.html, 404.html, css/, js/, assets
 server/          The /ip service: a standard-library-only Go module for Cloud Run
 scripts/         verify.sh, the quality gate for CI and deploys, and dev.js
 tests/           Unit tests for public/js, run with bun test (not deployed)
-tools/og/        Source page for the social card (not deployed)
 tools/demo/      Records the README demo GIFs (not deployed)
 infra/           Terraform for GCP, Hosting, the domain and the GitHub repo
 .github/         Workflows, PR and issue templates, Dependabot, the README banner and demo

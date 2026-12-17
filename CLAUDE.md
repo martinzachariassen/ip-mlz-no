@@ -100,9 +100,9 @@ narrating or section-divider comments.
 
 ## Social card
 
-`public/assets/social/og.png` is rendered from `tools/og/og.html` (not
-deployed). Regenerate it when tokens, fonts or the hint text change; the
-command is in README → "Social card".
+`public/assets/social/og.png` and `.github/assets/social-preview.png` are
+rendered in mlz-no (`tools/og/`, `bun run og`) with the other mlz cards and
+copied here; don't edit them in this repo. See README → "Social card".
 
 ## Frontend preview
 
