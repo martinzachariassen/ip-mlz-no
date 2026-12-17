@@ -4,13 +4,14 @@ data "github_user" "owner" {
 
 resource "github_repository" "this" {
   name         = var.github_repo
-  description  = "\"What is my IP\" — a static site on Firebase Hosting with a small Go service on Cloud Run. Live at ip.mlz.no."
+  description  = "What is my IP? Shows your public IPv4 or IPv6 address in large type, or plain text for scripts with curl ip.mlz.no/ip. Firebase Hosting, a tiny Go service on Cloud Run, Mozilla Observatory A+."
   homepage_url = "https://${var.domain}"
   visibility   = "public"
   topics = [
-    "biome", "bun", "cloud-run", "firebase", "firebase-hosting", "go",
-    "google-cloud-run", "ip-address", "javascript", "serverless",
-    "static-site", "whatismyip",
+    "cloud-run", "curl", "firebase", "firebase-hosting", "go", "golang",
+    "google-cloud-run", "ip-address", "ip-lookup", "ipv4", "ipv6",
+    "javascript", "public-ip", "serverless", "static-site", "terraform",
+    "what-is-my-ip", "whatismyip",
   ]
 
   has_issues      = true
