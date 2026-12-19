@@ -23,6 +23,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "firebase-tools": "^15.39.0"
+    "firebase-tools": "^15.40.0"
   }
 }
