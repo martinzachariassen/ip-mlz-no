@@ -82,7 +82,7 @@ func TestHeaders(t *testing.T) {
 }
 
 func TestRejectsNonAddresses(t *testing.T) {
-	for _, v := range []string{"nope", "<script>", "1.2.3.4.5", "999.1.1.1", ", 203.0.113.9", ",", ""} {
+	for _, v := range []string{"nope", "<script>", "1.2.3.4.5", "999.1.1.1", ", 203.0.113.9", ",", "", "203.0.113.9:443", "[2001:db8::1]", "[2001:db8::1]:443"} {
 		rec := do("GET", "198.51.100.7:1", map[string]string{"X-Forwarded-For": v})
 		if rec.Code != 502 || (v != "" && strings.Contains(rec.Body.String(), v)) {
 			t.Errorf("xff %q: %d %q", v, rec.Code, rec.Body.String())
