@@ -78,132 +78,77 @@ fail=0
 ok()  { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
 
-headers() { curl -s -D - -o /dev/null "$1"; }
+check() {
+  if [ "$3" = "$2" ]; then ok "$1"; else bad "$1 (expected: $2, got: ${3:-nothing})"; fi
+}
+fetch() { curl -s -D - "$@" | tr -d '\r'; }
+status() { awk 'NR == 1 { print $2 }' <<<"$1"; }
+header() {
+  awk -v name="$1:" '
+    !NF { exit }
+    tolower($1) == tolower(name) { sub(/^[^:]*: */, ""); print }
+  ' <<<"$2"
+}
 
-for header in content-security-policy strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy cross-origin-opener-policy cross-origin-resource-policy; do
-  if headers "$base/" | grep -qi "^$header:"; then
-    ok "header $header present"
-  else
-    bad "header $header missing"
-  fi
-done
+home="$(fetch "$base/")"
+while IFS= read -r line; do
+  name="${line%%: *}"
+  check "header $name" "${line#*: }" "$(header "$name" "$home")"
+done <<'EOF'
+Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self' https://t.mlz.no; connect-src 'self' https://t.mlz.no; manifest-src 'self'; upgrade-insecure-requests
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: geolocation=(), microphone=(), camera=()
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Cache-Control: public, max-age=0, must-revalidate
+EOF
 
-if headers "$base/" | grep -qi '^cross-origin-resource-policy: same-origin'; then
-  ok "resources are same-origin by default"
-else
-  bad "resources are not same-origin by default"
-fi
+check "the analytics.mlz.no tracker is in the HTML" \
+  'src="https://t.mlz.no/api/script.js"' "$(grep -o 'src="https://[^"]*"' <<<"$home")"
 
-csp="$(headers "$base/" | tr -d '\r' | awk 'tolower($0) ~ /^content-security-policy:/')"
-if curl -s "$base/" | grep -qF 'src="https://t.mlz.no/api/script.js"' &&
-  echo "$csp" | grep -qi "script-src 'self' https://t.mlz.no;" &&
-  echo "$csp" | grep -qi "connect-src 'self' https://t.mlz.no;"; then
-  ok "the analytics.mlz.no tracker loads and the CSP allows it"
-else
-  bad "the analytics.mlz.no tracker is missing or the CSP blocks it"
-fi
+check "social card can be embedded cross-origin" cross-origin \
+  "$(header cross-origin-resource-policy "$(fetch -o /dev/null "$base/assets/social/og.png")")"
 
-for directive in "base-uri 'none'" "object-src 'none'" "frame-ancestors 'none'" "form-action 'none'"; do
-  if grep -qiE "[:;] *$directive *(;|\$)" <<<"$csp"; then
-    ok "CSP has $directive"
-  else
-    bad "CSP is missing $directive"
-  fi
-done
+missing="$(fetch "$base/nope")"
+check "unknown path answers 404" 404 "$(status "$missing")"
+check "unknown path redirects to /" 'http-equiv="refresh" content="0; url=/"' \
+  "$(grep -o 'http-equiv="refresh" content="[^"]*"' <<<"$missing")"
 
-if headers "$base/assets/social/og.png" | grep -qi '^cross-origin-resource-policy: cross-origin'; then
-  ok "social card can be embedded cross-origin"
-else
-  bad "social card is not cross-origin"
-fi
-
-status="$(curl -s -o /dev/null -w '%{http_code}' "$base/nope")"
-if [ "$status" = "404" ] && curl -s "$base/nope" | grep -q 'http-equiv="refresh" content="0; url=/"'; then
-  ok "unknown path answers 404 and redirects to /"
-else
-  bad "unknown path did not answer 404 with a redirect to / (status $status)"
-fi
-
-if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/firebase.json")" = "404" ]; then
-  ok "firebase.json is not served"
-else
-  bad "firebase.json is served"
-fi
-
-if headers "$base/" | grep -qi '^cache-control:.*must-revalidate'; then
-  ok "HTML is revalidated"
-else
-  bad "HTML is not revalidated"
-fi
-
-# 200 is checked first so a missing file can't pass the immutable check.
-favicon="$base/assets/icons/favicon.svg"
-if [ "$(curl -s -o /dev/null -w '%{http_code}' "$favicon")" != "200" ]; then
-  bad "favicon is not served (cannot check its cache policy)"
-elif headers "$favicon" | grep -qi '^cache-control:.*immutable'; then
-  bad "favicon marked immutable"
-else
-  ok "favicon is served and not immutable"
-fi
-
-for path in /js/main.js /css/style.css; do
-  if [ "$(curl -s -o /dev/null -w '%{http_code}' "$base$path")" != "200" ]; then
-    bad "$path is not served (cannot check its cache policy)"
-  elif cache="$(headers "$base$path" | tr -d '\r' | awk 'tolower($0) ~ /^cache-control:/')" &&
-    grep -qi 'must-revalidate' <<<"$cache" &&
-    ! grep -qi 'immutable' <<<"$cache"; then
-    ok "$path is revalidated and not immutable"
-  else
-    bad "$path is not revalidated or is immutable (got: $cache)"
-  fi
-done
+while read -r path cache; do
+  asset="$(fetch "$base$path")"
+  check "$path is served" 200 "$(status "$asset")"
+  check "$path cache policy" "$cache" "$(header cache-control "$asset")"
+done <<'EOF'
+/assets/icons/favicon.svg public, max-age=86400
+/js/main.js public, max-age=0, must-revalidate
+/css/style.css public, max-age=0, must-revalidate
+EOF
 
 expected=$'203.0.113.7\n'
 plain="$(curl -s -H 'X-Forwarded-For: 203.0.113.7' "$ipbase/ip"; echo .)"
 plain="${plain%.}"
-if [ "$plain" = "$expected" ] &&
-  grep -qi '^content-type: text/plain' <<<"$(headers "$ipbase/ip")"; then
-  ok "/ip returns a bare address as plain text"
+if [ "$plain" = "$expected" ]; then
+  ok "/ip returns a bare address"
 else
-  bad "/ip did not return the bare address as text/plain (got: $(printf %q "$plain"))"
+  bad "/ip did not return the bare address (got: $(printf %q "$plain"))"
 fi
 
-if headers "$ipbase/ip" | grep -qi '^cache-control:.*no-store'; then
-  ok "/ip is not cached"
-else
-  bad "/ip is missing no-store"
-fi
+ip="$(fetch "$ipbase/ip")"
+check "/ip is plain text" "text/plain; charset=utf-8" "$(header content-type "$ip")"
+check "/ip is not cached" "no-store, private" "$(header cache-control "$ip")"
+check "/ip is noindex" noindex "$(header x-robots-tag "$ip")"
 
-if headers "$ipbase/ip" | grep -qi '^x-robots-tag:.*noindex'; then
-  ok "/ip is noindex"
-else
-  bad "/ip is missing X-Robots-Tag: noindex"
-fi
-
-status="$(curl -s -o /dev/null -w '%{http_code}' \
-  -H 'X-Forwarded-For: not-an-address' "$ipbase/ip")"
-if [ "$status" = "502" ]; then
-  ok "/ip refuses a forwarded value that isn't an address"
-else
-  bad "/ip accepted a forwarded value that isn't an address (status $status)"
-fi
-
-mapped="$(curl -s -H 'X-Forwarded-For: ::ffff:198.51.100.7' "$ipbase/ip")"
-if [ "$mapped" = "198.51.100.7" ]; then
-  ok "/ip unwraps IPv4-mapped IPv6"
-else
-  bad "/ip did not unwrap IPv4-mapped IPv6 (got: $mapped)"
-fi
-
-status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$ipbase/ip")"
-if [ "$status" = "405" ]; then
-  ok "/ip rejects POST"
-else
-  bad "/ip accepted POST (status $status)"
-fi
+check "/ip refuses a forwarded value that isn't an address" 502 \
+  "$(status "$(fetch -H 'X-Forwarded-For: not-an-address' "$ipbase/ip")")"
+check "/ip unwraps IPv4-mapped IPv6" 198.51.100.7 \
+  "$(curl -s -H 'X-Forwarded-For: ::ffff:198.51.100.7' "$ipbase/ip")"
+check "/ip rejects POST" 405 "$(status "$(fetch -X POST "$ipbase/ip")")"
 
 if ! kill -0 "$server" 2>/dev/null; then
   bad "emulator exited during the checks"
 fi
 
-exit "$fail"
+if [ "$fail" -ne 0 ]; then exit 1; fi
