@@ -22,18 +22,6 @@ const SCRIPT = [
 
 const work = mkdtempSync(join(tmpdir(), "ip-demo-"));
 const profile = join(work, "profile");
-const chrome = Bun.spawn(
-  [
-    CHROME,
-    "--headless",
-    "--hide-scrollbars",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profile}`,
-    `--window-size=${WIDTH},${HEIGHT}`,
-    "about:blank",
-  ],
-  { stdout: "ignore", stderr: "ignore" },
-);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -81,102 +69,114 @@ function connect(wsUrl) {
 
 const frames = [];
 try {
-  const { webSocketDebuggerUrl: browserWs } = await devtools("/json/version");
-  const browser = await connect(browserWs);
-  await browser.send("Browser.grantPermissions", {
-    origin: new URL(url).origin,
-    permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
-  });
-
-  const target = await devtools("/json/new?about:blank", "PUT");
-  const page = await connect(target.webSocketDebuggerUrl);
-
-  await page.send("Emulation.setDeviceMetricsOverride", {
-    width: WIDTH,
-    height: HEIGHT,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
-  await page.send("Emulation.setEmulatedMedia", {
-    features: [
-      { name: "prefers-color-scheme", value: theme },
-      { name: "hover", value: "hover" },
-      { name: "any-hover", value: "hover" },
-      { name: "pointer", value: "fine" },
-      { name: "any-pointer", value: "fine" },
+  const chrome = Bun.spawn(
+    [
+      CHROME,
+      "--headless",
+      "--hide-scrollbars",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      `--window-size=${WIDTH},${HEIGHT}`,
+      "about:blank",
     ],
-  });
-  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-  await page.send("Page.enable");
-
-  const loaded = new Promise((resolve) =>
-    page.on("Page.domContentEventFired", resolve),
+    { stdout: "ignore", stderr: "ignore" },
   );
-  await page.send("Page.navigate", { url });
-  await loaded;
+  try {
+    const { webSocketDebuggerUrl: browserWs } = await devtools("/json/version");
+    const browser = await connect(browserWs);
+    await browser.send("Browser.grantPermissions", {
+      origin: new URL(url).origin,
+      permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
+    });
 
-  let recording = true;
-  const capture = (async () => {
-    while (recording) {
-      const t = performance.now() / 1000;
-      const { data } = await page.send("Page.captureScreenshot", {
-        format: "png",
-      });
-      frames.push({ data, t });
-    }
-  })();
+    const target = await devtools("/json/new?about:blank", "PUT");
+    const page = await connect(target.webSocketDebuggerUrl);
 
-  for (const [wait, key] of SCRIPT) {
-    if (key) {
-      for (const type of ["keyDown", "keyUp"]) {
-        await page.send("Input.dispatchKeyEvent", { type, key });
+    await page.send("Emulation.setDeviceMetricsOverride", {
+      width: WIDTH,
+      height: HEIGHT,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await page.send("Emulation.setEmulatedMedia", {
+      features: [
+        { name: "prefers-color-scheme", value: theme },
+        { name: "hover", value: "hover" },
+        { name: "any-hover", value: "hover" },
+        { name: "pointer", value: "fine" },
+        { name: "any-pointer", value: "fine" },
+      ],
+    });
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await page.send("Page.enable");
+
+    const loaded = new Promise((resolve) =>
+      page.on("Page.domContentEventFired", resolve),
+    );
+    await page.send("Page.navigate", { url });
+    await loaded;
+
+    let recording = true;
+    const capture = (async () => {
+      while (recording) {
+        const t = performance.now() / 1000;
+        const { data } = await page.send("Page.captureScreenshot", {
+          format: "png",
+        });
+        frames.push({ data, t });
       }
+    })();
+
+    for (const [wait, key] of SCRIPT) {
+      if (key) {
+        for (const type of ["keyDown", "keyUp"]) {
+          await page.send("Input.dispatchKeyEvent", { type, key });
+        }
+      }
+      await sleep(wait);
     }
-    await sleep(wait);
+    recording = false;
+    await capture;
+    page.close();
+    browser.close();
+  } finally {
+    chrome.kill();
+    await chrome.exited;
   }
-  recording = false;
-  await capture;
-  page.close();
-  browser.close();
+
+  if (frames.length < 2) throw new Error("no frames captured");
+
+  const list = [];
+  frames.forEach(({ data, t }, i) => {
+    const file = join(work, `f${String(i).padStart(5, "0")}.png`);
+    writeFileSync(file, Buffer.from(data, "base64"));
+    const next = frames[i + 1]?.t ?? t + 0.1;
+    list.push(`file '${file}'`, `duration ${(next - t).toFixed(3)}`);
+  });
+  list.push(
+    `file '${join(work, `f${String(frames.length - 1).padStart(5, "0")}.png`)}'`,
+  );
+  writeFileSync(join(work, "frames.txt"), `${list.join("\n")}\n`);
+
+  const ffmpeg = Bun.spawnSync([
+    "ffmpeg",
+    "-y",
+    "-loglevel",
+    "error",
+    "-f",
+    "concat",
+    "-safe",
+    "0",
+    "-i",
+    join(work, "frames.txt"),
+    "-vf",
+    "fps=25,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+    "-loop",
+    "0",
+    out,
+  ]);
+  if (ffmpeg.exitCode !== 0) throw new Error(ffmpeg.stderr.toString());
+  console.log(`${out}: ${frames.length} frames`);
 } finally {
-  chrome.kill();
-  await chrome.exited;
+  rmSync(work, { recursive: true, force: true });
 }
-
-if (frames.length < 2) throw new Error("no frames captured");
-
-const list = [];
-frames.forEach(({ data, t }, i) => {
-  const file = join(work, `f${String(i).padStart(5, "0")}.png`);
-  writeFileSync(file, Buffer.from(data, "base64"));
-  const next = frames[i + 1]?.t ?? t + 0.1;
-  list.push(`file '${file}'`, `duration ${(next - t).toFixed(3)}`);
-});
-list.push(
-  `file '${join(work, `f${String(frames.length - 1).padStart(5, "0")}.png`)}'`,
-);
-writeFileSync(join(work, "frames.txt"), `${list.join("\n")}\n`);
-
-const ffmpeg = Bun.spawnSync([
-  "ffmpeg",
-  "-y",
-  "-loglevel",
-  "error",
-  "-f",
-  "concat",
-  "-safe",
-  "0",
-  "-i",
-  join(work, "frames.txt"),
-  "-vf",
-  "fps=25,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
-  "-loop",
-  "0",
-  out,
-]);
-rmSync(work, { recursive: true, force: true });
-if (ffmpeg.exitCode !== 0) {
-  console.error(ffmpeg.stderr.toString());
-  process.exit(1);
-}
-console.log(`${out}: ${frames.length} frames`);

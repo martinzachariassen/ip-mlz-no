@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -59,18 +58,12 @@ func run(ctx context.Context, ln net.Listener) error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return err
-	}
-	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+	return srv.Shutdown(shutdownCtx)
 }
 
 func newHandler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ip", handleIP)
+	mux.HandleFunc("GET /ip", handleIP)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store, private")
@@ -81,22 +74,12 @@ func newHandler() http.Handler {
 }
 
 func handleIP(w http.ResponseWriter, r *http.Request) {
-	h := w.Header()
-	h.Set("Content-Type", "text/plain; charset=utf-8")
-
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		h.Set("Allow", "GET, HEAD")
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		_, _ = w.Write([]byte("method not allowed\n"))
-		return
-	}
-
 	addr, ok := clientAddr(r)
 	if !ok {
-		w.WriteHeader(http.StatusBadGateway)
-		_, _ = w.Write([]byte("error: could not determine address\n"))
+		http.Error(w, "error: could not determine address", http.StatusBadGateway)
 		return
 	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte(addr + "\n"))
 }
 
