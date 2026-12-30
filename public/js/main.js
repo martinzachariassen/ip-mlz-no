@@ -265,7 +265,7 @@ function show(timing) {
   const { text, size } = shownValue();
   ipBtn.dataset.version = size;
   measureAdvances();
-  return scramble(ipText, text, timing);
+  scramble(ipText, text, timing);
 }
 
 function render(ip, { changed = false } = {}) {
@@ -296,12 +296,10 @@ function renderFailure() {
   setCopyable(false);
   ipBtn.classList.add("is-failed");
   ipBtn.setAttribute("aria-disabled", "true");
-  ipBtn.dataset.version = "v4";
   ipLabel.textContent = "IP address unavailable";
   document.title = DEFAULT_TITLE;
-  measureAdvances();
+  show(TIMING.v4);
   setMeta("no route · can't see you from here");
-  scramble(ipText, FAILED_TEXT, TIMING.v4);
   announce("Could not determine your IP address");
 }
 

@@ -54,7 +54,6 @@
     transition-delay: 0s;
   }
   .sig a::after {
-    translate: none;
     transition-duration: 0.01ms;
   }
   .theme-toggle {
