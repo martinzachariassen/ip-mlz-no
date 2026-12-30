@@ -98,12 +98,12 @@ function setMeta(text) {
   clearTimeout(metaRevertTimer);
   metaToken++;
   metaAnim?.cancel();
-  delete metaEl.dataset.copied;
+  delete metaEl.dataset.flash;
   state.meta = text;
   metaText.textContent = text;
 }
 
-function swapMeta(text, copied) {
+function swapMeta(text, flash) {
   const token = ++metaToken;
   const shift = reduced.matches ? 0 : 3;
   const now = getComputedStyle(metaText);
@@ -121,8 +121,8 @@ function swapMeta(text, copied) {
     () => {
       if (token !== metaToken) return;
       metaText.textContent = text;
-      if (copied) metaEl.dataset.copied = "";
-      else delete metaEl.dataset.copied;
+      if (flash) metaEl.dataset.flash = flash;
+      else delete metaEl.dataset.flash;
       metaAnim.cancel();
       // Touch devices hide the hint in CSS; end where CSS will leave it.
       const target = getComputedStyle(metaText).opacity;
@@ -138,10 +138,10 @@ function swapMeta(text, copied) {
   );
 }
 
-function flashMeta(text, copied = true) {
+function flashMeta(text, flash) {
   clearTimeout(metaRevertTimer);
-  swapMeta(text, copied);
-  metaRevertTimer = setTimeout(() => swapMeta(state.meta, false), 1500);
+  swapMeta(text, flash);
+  metaRevertTimer = setTimeout(() => swapMeta(state.meta), 1500);
 }
 
 let copyTimer;
@@ -158,7 +158,7 @@ async function copyValue(text, confirmText, announceText, format) {
   } else {
     delete ipBtn.dataset.copied;
   }
-  flashMeta(ok ? confirmText : "copy failed", ok);
+  flashMeta(ok ? confirmText : "copy failed", ok ? "copied" : "failed");
   announce(ok ? announceText : "Copy failed");
   if (ok && typeof window.mlz?.track === "function") {
     window.mlz.track("copy", { format });
@@ -283,7 +283,7 @@ function render(ip, { changed = false } = {}) {
 
   if (changed) {
     state.meta = SHORTCUT_HINT;
-    flashMeta("address changed");
+    flashMeta("address changed", "changed");
     announce(`Your IP address changed to ${ip}`);
   } else {
     setMeta(SHORTCUT_HINT);
