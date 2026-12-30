@@ -8,7 +8,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/martinzachariassen/ip-mlz-no/actions/workflows/ci.yml"><img src="https://github.com/martinzachariassen/ip-mlz-no/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/martinzachariassen/ip-mlz-no/actions/workflows/deploy.yml"><img src="https://github.com/martinzachariassen/ip-mlz-no/actions/workflows/deploy.yml/badge.svg" alt="Deploy"></a>
   <a href="https://github.com/martinzachariassen/ip-mlz-no/releases/latest"><img src="https://img.shields.io/github/v/release/martinzachariassen/ip-mlz-no" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/martinzachariassen/ip-mlz-no" alt="License: MIT"></a>
@@ -315,11 +314,10 @@ firebase.json    Hosting config: rewrites, headers, cache policy, emulator port
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | PRs and pushes to `main` | Lint, `verify.sh`, `terraform fmt` and `validate` |
+| [`ci.yml`](.github/workflows/ci.yml) | PRs | Lint, `verify.sh`, `terraform fmt` and `validate` |
 | [`dependency-review.yml`](.github/workflows/dependency-review.yml) | PRs | Blocks dependencies with known vulnerabilities |
 | [`preview.yml`](.github/workflows/preview.yml) | PRs | Deploys `public/` to a Hosting preview channel that expires after 7 days |
 | [`deploy.yml`](.github/workflows/deploy.yml) | Push to `main`, manual | Runs `verify.sh`, then deploys the Cloud Run service and Hosting |
-| [`gcp-auth-check.yml`](.github/workflows/gcp-auth-check.yml) | Weekly, manual | Read-only check that the GCP login still works |
 | [`scorecard.yml`](.github/workflows/scorecard.yml) | Push to `main`, weekly, manual | Runs [OpenSSF Scorecard](https://scorecard.dev) and publishes the result to code scanning and the public Scorecard API |
 
 Workflows authenticate to Google Cloud with Workload Identity Federation, so
