@@ -80,6 +80,7 @@ jobs:
           --project "$PROJECT"
           --region europe-west1
           --service-account "ip-go-runtime@$PROJECT.iam.gserviceaccount.com"
+          --build-service-account "projects/$PROJECT/serviceAccounts/ip-go-build@$PROJECT.iam.gserviceaccount.com"
           --min-instances 0
           --max-instances 1
           --concurrency 250
