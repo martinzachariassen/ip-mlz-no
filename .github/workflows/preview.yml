@@ -68,5 +68,16 @@ jobs:
         env:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
-          curl -sfI "$URL/" | grep -qi '^content-security-policy:'
-          curl -sf "$URL/ip" | grep -qE '^[0-9a-fA-F:.]+$'
+          smoke() {
+            home="$(curl -sfI -m 10 "$URL/")" || { echo "/ failed"; return 1; }
+            ip="$(curl -sf -m 10 "$URL/ip")" || { echo "/ip failed"; return 1; }
+            grep -qi '^content-security-policy:' <<< "$home" || { echo "/ has no CSP"; return 1; }
+            grep -qE '^[0-9a-fA-F:.]+$' <<< "$ip" || { echo "/ip returned no bare address"; return 1; }
+          }
+          # A new channel can take a few seconds to answer.
+          for attempt in 1 2 3 4 5; do
+            if smoke; then exit 0; fi
+            echo "attempt $attempt failed"
+            sleep 5
+          done
+          exit 1
