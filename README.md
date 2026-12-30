@@ -161,9 +161,8 @@ from `localhost` or `127.0.0.1`.
 `/ip` reads your address from the request, writes it back and keeps
 nothing: the service doesn't log requests, and Cloud Run's request log for it
 is excluded from Cloud Logging ([`infra/run.tf`](infra/run.tf)). Firebase
-Hosting has no request logging turned on. No address has been stored in the
-project since 4 December 2026, and request logs from before that expire after
-30 days. Google, which runs Hosting and Cloud Run, still handles the traffic
+Hosting has no request logging turned on, so no address is stored in the
+project. Google, which runs Hosting and Cloud Run, still handles the traffic
 under its own terms.
 
 ## Development
