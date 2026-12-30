@@ -19,7 +19,7 @@
     "test:server": "cd server && go vet ./... && go test ./...",
     "test:web": "bun test ./tests",
     "format": "biome check --write . && gofmt -w server",
-    "lint": "biome ci . && out=$(gofmt -l server) && test -z \"$out\""
+    "lint": "biome ci . && shellcheck scripts/verify.sh .githooks/pre-commit && out=$(gofmt -l server) && test -z \"$out\""
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
