@@ -6,7 +6,8 @@ custom domain, the keyless deploy login (Workload Identity Federation), the
 production and preview deploy service accounts and their roles, the
 accounts the `/ip`
 service is built and run as, the exclusion that keeps its request log (and so callers'
-addresses) out of Cloud Logging, and the repository's
+addresses) out of Cloud Logging, the cleanup policy of the registry its
+images are pushed to, and the repository's
 settings, variables, environments and branch rules.
 
 If it's in this folder, change it here and not in a console. A click in the
@@ -21,7 +22,7 @@ The rule: Terraform owns what describes the setup and changes rarely.
 |---|---|
 | The `/ip` service's code and runtime settings | `server/` and the `gcloud run deploy` flags in `deploy.yml` |
 | Hosting content, headers, cache rules, rewrites | `public/` and `firebase.json`, deployed by `deploy.yml` |
-| `cloud-run-source-deploy` registry and `run-sources-*` bucket | Created and managed by `gcloud run deploy --source` |
+| The images in `cloud-run-source-deploy`, and the `run-sources-*` bucket | Created by `gcloud run deploy --source`. Terraform only owns the registry itself and its cleanup policy, which keeps the 10 newest images |
 | Google-managed service agents, default service accounts, the APIs GCP enables by default | Owned by Google; managing them adds noise and no control |
 | The monthly budget alert | Set in the GCP console, so the amount stays out of the public repo |
 | DNS records for `ip.mlz.no` | Managed outside Terraform. `terraform output dns_records` shows what Hosting expects |
