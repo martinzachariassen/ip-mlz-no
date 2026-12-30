@@ -16,8 +16,7 @@ ip-server.bin
 
 *.log
 
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea/
 
 .DS_Store

@@ -1,9 +1,7 @@
 :root {
   --bg: oklch(0.961 0.005 85);
   --fg: oklch(0.185 0.007 95);
-  --fg-secondary: oklch(0.375 0.012 88);
   --fg-muted: oklch(0.513 0.016 89);
-  --border: oklch(0.873 0.014 89);
   --tint: oklch(0.916 0.031 294);
   --accent: oklch(0.44 0.12 285);
 
@@ -26,9 +24,7 @@
 [data-theme="dark"] {
   --bg: oklch(0.181 0.004 286);
   --fg: oklch(0.936 0.008 91);
-  --fg-secondary: oklch(0.775 0.013 92);
   --fg-muted: oklch(0.633 0.012 90);
-  --border: oklch(0.293 0.008 286);
   --tint: oklch(0.27 0.053 287);
   --accent: oklch(0.74 0.16 285);
   color-scheme: dark;
