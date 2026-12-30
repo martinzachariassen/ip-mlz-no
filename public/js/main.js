@@ -269,6 +269,7 @@ function show(timing) {
 }
 
 function render(ip, { changed = false } = {}) {
+  const recovered = state.failed;
   state.ip = ip;
   state.family = familyOf(ip);
   state.failed = false;
@@ -286,6 +287,7 @@ function render(ip, { changed = false } = {}) {
     announce(`Your IP address changed to ${ip}`);
   } else {
     setMeta(SHORTCUT_HINT);
+    if (recovered) announce(`Your IP address is ${ip}`);
   }
 }
 
