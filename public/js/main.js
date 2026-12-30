@@ -1,5 +1,6 @@
 import { copyText } from "./clipboard.js";
 import { familyOf, isAddress, toCIDR } from "./format.js";
+import { createRefresh } from "./refresh.js";
 import { buildCells, groupCells, scramble } from "./scramble.js";
 
 const PLACEHOLDER_IP = {
@@ -14,7 +15,6 @@ const SHORTCUT_HINT = "press C to copy plain · R for CIDR";
 const DEFAULT_TITLE = document.title;
 
 const FETCH_TIMEOUT_MS = 15_000;
-const REFRESH_MIN_MS = 10_000;
 
 const TIMING = {
   v4: { duration: 900, charDuration: 380 },
@@ -303,44 +303,26 @@ function renderFailure() {
   announce("Could not determine your IP address");
 }
 
-let lastCheck = 0;
-let checking = false;
-let checkId = 0;
-
-function check() {
-  const id = ++checkId;
-  checking = true;
-  lastCheck = performance.now();
-  return fetchIP()
-    .then(
-      (ip) => {
-        if (id !== checkId) return;
-        if (state.failed || ip !== state.ip) {
-          render(ip, { changed: state.ip !== "" });
-        }
-      },
-      () => {
-        // A failed recheck keeps the last address; the next one may succeed.
-        if (id === checkId && !state.ip && !state.failed) renderFailure();
-      },
-    )
-    .finally(() => {
-      if (id === checkId) checking = false;
-    });
-}
-
-function refresh() {
-  if (!live || document.hidden) return;
-  if (!state.failed) {
-    if (checking || performance.now() - lastCheck < REFRESH_MIN_MS) return;
-  }
-  check();
-}
+const { check, refresh } = createRefresh({
+  lookup: fetchIP,
+  onAddress(ip) {
+    if (state.failed || ip !== state.ip) {
+      render(ip, { changed: state.ip !== "" });
+    }
+  },
+  onFailure() {
+    // A failed recheck keeps the last address; the next one may succeed.
+    if (!state.ip && !state.failed) renderFailure();
+  },
+  isHidden: () => document.hidden,
+  hasFailed: () => state.failed,
+});
 
 function boot() {
   const fontsReady = document.fonts?.ready ?? Promise.resolve();
   check().then(() => fontsReady.then(measureAdvances));
 
+  if (!live) return;
   document.addEventListener("visibilitychange", refresh);
   addEventListener("online", refresh);
   navigator.connection?.addEventListener?.("change", refresh);
