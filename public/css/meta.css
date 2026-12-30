@@ -9,7 +9,7 @@
   transition: color 180ms var(--ease);
 }
 
-.meta[data-copied] {
+.meta[data-flash="copied"] {
   color: var(--accent);
 }
 
@@ -19,6 +19,7 @@
 }
 
 .copy-hint {
+  display: none;
   position: absolute;
   left: 0;
   right: 0;
@@ -32,23 +33,17 @@
     translate 320ms var(--ease-expo);
 }
 
-.copy-hint-coarse {
-  display: none;
-}
-
 @media (hover: none), (pointer: coarse) {
-  .copy-hint-coarse {
+  .copy-hint {
     display: block;
   }
 
-  .hero:has(.ip-display[data-copyable])
-    .meta:not([data-copied])
-    .copy-hint-coarse {
+  .hero:has(.ip-display[data-copyable]) .meta:not([data-flash]) .copy-hint {
     opacity: 1;
     translate: none;
   }
 
-  .hero:has(.ip-display[data-copyable]) .meta:not([data-copied]) .meta-text {
+  .hero:has(.ip-display[data-copyable]) .meta:not([data-flash]) .meta-text {
     opacity: 0;
   }
 }

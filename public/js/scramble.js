@@ -1,5 +1,7 @@
 const DIGITS = "0123456789";
 const HEX = "0123456789abcdef";
+const CHURN_MS = 50;
+const HOLD_MS = 80;
 const SEPARATOR = /[.:]/;
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -31,8 +33,7 @@ export function buildCells(target) {
   });
 }
 
-export function scramble(el, target, opts = {}) {
-  const { duration = 900, charDuration = 380, churn = 50, hold = 80 } = opts;
+export function scramble(el, target, { duration, charDuration }) {
   const pool = /[a-f]/i.test(target) ? HEX : DIGITS;
 
   cancelAnimationFrame(frames.get(el));
@@ -45,78 +46,73 @@ export function scramble(el, target, opts = {}) {
 
   delete el.dataset.scrambling;
 
-  if (reduced.matches) return Promise.resolve();
+  if (reduced.matches) return;
 
   const live = [];
   for (let i = 0; i < n; i++) if (!SEPARATOR.test(chars[i])) live.push(i);
   const m = live.length;
 
-  const span = Math.max(0, duration - hold - charDuration);
+  const span = Math.max(0, duration - HOLD_MS - charDuration);
   const stagger = m > 1 ? span / (m - 1) : 0;
 
   const slot = new Array(n).fill(null);
   live.forEach((idx, k) => {
-    const start = hold + k * stagger;
+    const start = HOLD_MS + k * stagger;
     slot[idx] = { start, end: start + charDuration };
   });
 
-  const total = hold + (m - 1) * stagger + charDuration;
+  const total = HOLD_MS + (m - 1) * stagger + charDuration;
   const glyph = new Array(n).fill("");
   let lastChurn = -Infinity;
   let t0 = 0;
 
   el.dataset.scrambling = "";
 
-  return new Promise((resolve) => {
-    const step = (now) => {
-      if (!t0) t0 = now;
-      const t = now - t0;
-      const reroll = t - lastChurn >= churn;
-      if (reroll) lastChurn = t;
+  const step = (now) => {
+    if (!t0) t0 = now;
+    const t = now - t0;
+    const reroll = t - lastChurn >= CHURN_MS;
+    if (reroll) lastChurn = t;
 
-      for (let i = 0; i < n; i++) {
-        const s = slot[i];
-        if (!s) continue;
+    for (let i = 0; i < n; i++) {
+      const s = slot[i];
+      if (!s) continue;
 
-        const locked = t >= s.end;
-        if (locked) {
-          if (cells[i].textContent !== chars[i])
-            cells[i].textContent = chars[i];
-          cells[i].classList.remove("is-scrambling");
-          continue;
-        }
-
-        if (t >= s.start) {
-          if (reroll || !glyph[i]) {
-            let c;
-            do {
-              c = pool[(Math.random() * pool.length) | 0];
-            } while (c === chars[i] && pool.length > 1);
-            glyph[i] = c;
-          }
-          if (cells[i].textContent !== glyph[i])
-            cells[i].textContent = glyph[i];
-          cells[i].classList.add("is-scrambling");
-        }
+      const locked = t >= s.end;
+      if (locked) {
+        if (cells[i].textContent !== chars[i]) cells[i].textContent = chars[i];
+        cells[i].classList.remove("is-scrambling");
+        continue;
       }
 
-      if (t < total) {
-        frames.set(el, requestAnimationFrame(step));
-      } else {
-        cells.forEach((c, i) => {
-          c.textContent = chars[i];
-          c.classList.remove("is-scrambling");
-        });
-        // A frame later, so the last cells to lock still start without delay.
-        frames.set(
-          el,
-          requestAnimationFrame(() => {
-            delete el.dataset.scrambling;
-          }),
-        );
-        resolve();
+      if (t >= s.start) {
+        if (reroll || !glyph[i]) {
+          let c;
+          do {
+            c = pool[(Math.random() * pool.length) | 0];
+          } while (c === chars[i]);
+          glyph[i] = c;
+        }
+        if (cells[i].textContent !== glyph[i]) cells[i].textContent = glyph[i];
+        cells[i].classList.add("is-scrambling");
       }
-    };
-    frames.set(el, requestAnimationFrame(step));
-  });
+    }
+
+    if (t < total) {
+      frames.set(el, requestAnimationFrame(step));
+    } else {
+      cells.forEach((c, i) => {
+        c.textContent = chars[i];
+        c.classList.remove("is-scrambling");
+      });
+      // A frame later, so the last cells to lock still start without delay.
+      frames.set(
+        el,
+        requestAnimationFrame(() => {
+          delete el.dataset.scrambling;
+        }),
+      );
+    }
+  };
+  frames.set(el, requestAnimationFrame(step));
 }

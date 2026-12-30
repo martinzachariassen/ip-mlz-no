@@ -20,19 +20,19 @@ const goBinary = join(tmpdir(), `ip-dev-server-${process.pid}`);
 const root = resolve(import.meta.dir, "..");
 const pub = join(root, "public");
 
-const config = JSON.parse(
-  (await Bun.file(join(root, "firebase.json")).text())
-    .split("\n")
-    .filter((line) => !line.trimStart().startsWith("//"))
-    .join("\n"),
+const config = Bun.JSONC.parse(
+  await Bun.file(join(root, "firebase.json")).text(),
 );
-// Over plain http these make the browser retry https://127.0.0.1, which has no TLS.
 const siteHeaders = Object.fromEntries(
   config.hosting.headers
     .find((rule) => rule.source === "**")
-    .headers.filter(({ key }) => key !== "Strict-Transport-Security")
+    .headers.filter(
+      ({ key }) =>
+        key !== "Strict-Transport-Security" && key !== "Cache-Control",
+    )
     .map(({ key, value }) => [
       key,
+      // Over plain http it makes the browser retry https://127.0.0.1, which has no TLS.
       key === "Content-Security-Policy"
         ? value.replace(/;\s*upgrade-insecure-requests/, "")
         : value,
@@ -113,17 +113,14 @@ watch(pub, { recursive: true }, (_, file) => {
   changed.add(file);
   flushPublic();
 });
-watch(
-  join(root, "server"),
-  { recursive: true },
-  debounce(async (_, file) => {
-    if (!file?.endsWith(".go")) return;
-    log(`\x1b[35m⟳\x1b[0m server/${file}: restarting the /ip service`);
-    if (await restartGo()) reload("/ip service is back");
-    else
-      log("\x1b[31m/ip service did not come back, see the error above\x1b[0m");
-  }),
-);
+const flushServer = debounce(async (file) => {
+  log(`\x1b[35m⟳\x1b[0m server/${file}: restarting the /ip service`);
+  if (await restartGo()) reload("/ip service is back");
+  else log("\x1b[31m/ip service did not come back, see the error above\x1b[0m");
+});
+watch(join(root, "server"), { recursive: true }, (_, file) => {
+  if (file?.endsWith(".go")) flushServer(file);
+});
 
 // The new sheet loads next to the old one, so the page never shows unstyled.
 const RELOAD_JS = `new EventSource("/__dev/events").onmessage = ({ data }) => {
@@ -141,11 +138,8 @@ const RELOAD_JS = `new EventSource("/__dev/events").onmessage = ({ data }) => {
 
 function withSiteHeaders(res) {
   const headers = new Headers(res.headers);
-  for (const [k, v] of Object.entries(siteHeaders)) {
-    if (k !== "Cache-Control" || !headers.has(k)) headers.set(k, v);
-  }
-  if (!res.headers.has("Cache-Control"))
-    headers.set("Cache-Control", "no-store");
+  for (const [k, v] of Object.entries(siteHeaders)) headers.set(k, v);
+  if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
   return new Response(res.body, { status: res.status, headers });
 }
 
@@ -159,28 +153,17 @@ async function serveFile(path, status = 200, version = null) {
     );
     return new Response(css, {
       status,
-      headers: {
-        "Content-Type": "text/css;charset=utf-8",
-        "Cache-Control": "no-store",
-      },
+      headers: { "Content-Type": "text/css;charset=utf-8" },
     });
   }
-  if (!path.endsWith(".html")) {
-    return new Response(file, {
-      status,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
+  if (!path.endsWith(".html")) return new Response(file, { status });
   const html = (await file.text()).replace(
     "</body>",
     '  <script type="module" src="/__dev/reload.js"></script>\n</body>',
   );
   return new Response(html, {
     status,
-    headers: {
-      "Content-Type": "text/html;charset=utf-8",
-      "Cache-Control": "no-store",
-    },
+    headers: { "Content-Type": "text/html;charset=utf-8" },
   });
 }
 
@@ -229,7 +212,8 @@ async function handle(req) {
     });
   }
   const path = resolve(pub, `.${rel === "/" ? "/index.html" : rel}`);
-  const hidden = rel.split("/").some((part) => part.startsWith("."));
+  const hidden =
+    rel.includes("\0") || rel.split("/").some((part) => part.startsWith("."));
   if (
     path.startsWith(pub + sep) &&
     !hidden &&
@@ -240,13 +224,10 @@ async function handle(req) {
   return serveFile(join(pub, "404.html"), 404);
 }
 
-startGo().then((ok) =>
-  log(
-    ok
-      ? `/ip service ready on :${IP_PORT}`
-      : "\x1b[31m/ip service did not start, see the error above\x1b[0m",
-  ),
-);
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+process.on("SIGHUP", stop);
+process.on("exit", cleanup);
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -266,15 +247,14 @@ const server = Bun.serve({
   },
 });
 
-setInterval(() => {
-  for (const send of clients) send(": ping\n\n");
-}, 15_000);
+startGo().then((ok) =>
+  log(
+    ok
+      ? `/ip service ready on :${IP_PORT}`
+      : "\x1b[31m/ip service did not start, see the error above\x1b[0m",
+  ),
+);
 
 console.log(
   `\n  site  ${server.url}\n  /ip   Go service on :${IP_PORT}, restarted on server/*.go changes\n        answers as ${DEV_IP} (set DEV_IP to change it)\n  edits in public/ reload the page\n`,
 );
-
-process.on("SIGINT", stop);
-process.on("SIGTERM", stop);
-process.on("SIGHUP", stop);
-process.on("exit", cleanup);

@@ -92,7 +92,6 @@
   "emulators": {
     "hosting": {
       "port": 5050
-    },
-    "singleProjectMode": true
+    }
   }
 }
