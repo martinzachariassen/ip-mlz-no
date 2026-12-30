@@ -47,6 +47,15 @@
     translate: none;
     transition-duration: 0.01ms;
   }
+  .theme-toggle {
+    transition-property: color, background-color;
+  }
+  .theme-toggle:active {
+    transform: none;
+  }
+  .theme-toggle svg {
+    transition: none;
+  }
   .hero > .ip-display,
   .hero > .meta,
   .sig {
