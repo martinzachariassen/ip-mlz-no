@@ -49,7 +49,6 @@
 }
 
 .ip-display {
-  /* `height`, not `min-height`: v4 and v6 must not differ in total height. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
