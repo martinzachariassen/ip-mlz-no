@@ -27,6 +27,7 @@ function remember(next) {
   } catch {}
 }
 
+let latestTransition;
 function switchTo(next) {
   if (!document.startViewTransition || reduced.matches) {
     set(next);
@@ -43,6 +44,7 @@ function switchTo(next) {
 
   root.classList.add("theme-switching");
   const transition = document.startViewTransition(() => set(next));
+  latestTransition = transition;
   transition.ready
     .then(() => {
       root.animate(
@@ -60,7 +62,11 @@ function switchTo(next) {
       );
     })
     .catch(() => {});
-  transition.finished.finally(() => root.classList.remove("theme-switching"));
+  transition.finished.finally(() => {
+    if (transition === latestTransition) {
+      root.classList.remove("theme-switching");
+    }
+  });
 }
 
 if (toggle && theme) {

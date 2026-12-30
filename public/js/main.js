@@ -1,5 +1,6 @@
 import { copyText } from "./clipboard.js";
 import { familyOf, isAddress, toCIDR } from "./format.js";
+import { createRefresh } from "./refresh.js";
 import { buildCells, groupCells, scramble } from "./scramble.js";
 
 const PLACEHOLDER_IP = {
@@ -14,7 +15,6 @@ const SHORTCUT_HINT = "press C to copy plain · R for CIDR";
 const DEFAULT_TITLE = document.title;
 
 const FETCH_TIMEOUT_MS = 15_000;
-const REFRESH_MIN_MS = 10_000;
 
 const TIMING = {
   v4: { duration: 900, charDuration: 380 },
@@ -98,12 +98,12 @@ function setMeta(text) {
   clearTimeout(metaRevertTimer);
   metaToken++;
   metaAnim?.cancel();
-  delete metaEl.dataset.copied;
+  delete metaEl.dataset.flash;
   state.meta = text;
   metaText.textContent = text;
 }
 
-function swapMeta(text, copied) {
+function swapMeta(text, flash) {
   const token = ++metaToken;
   const shift = reduced.matches ? 0 : 3;
   const now = getComputedStyle(metaText);
@@ -121,8 +121,8 @@ function swapMeta(text, copied) {
     () => {
       if (token !== metaToken) return;
       metaText.textContent = text;
-      if (copied) metaEl.dataset.copied = "";
-      else delete metaEl.dataset.copied;
+      if (flash) metaEl.dataset.flash = flash;
+      else delete metaEl.dataset.flash;
       metaAnim.cancel();
       // Touch devices hide the hint in CSS; end where CSS will leave it.
       const target = getComputedStyle(metaText).opacity;
@@ -138,10 +138,10 @@ function swapMeta(text, copied) {
   );
 }
 
-function flashMeta(text, copied = true) {
+function flashMeta(text, flash) {
   clearTimeout(metaRevertTimer);
-  swapMeta(text, copied);
-  metaRevertTimer = setTimeout(() => swapMeta(state.meta, false), 1500);
+  swapMeta(text, flash);
+  metaRevertTimer = setTimeout(() => swapMeta(state.meta), 1500);
 }
 
 let copyTimer;
@@ -158,7 +158,7 @@ async function copyValue(text, confirmText, announceText, format) {
   } else {
     delete ipBtn.dataset.copied;
   }
-  flashMeta(ok ? confirmText : "copy failed", ok);
+  flashMeta(ok ? confirmText : "copy failed", ok ? "copied" : "failed");
   announce(ok ? announceText : "Copy failed");
   if (ok && typeof window.mlz?.track === "function") {
     window.mlz.track("copy", { format });
@@ -265,10 +265,11 @@ function show(timing) {
   const { text, size } = shownValue();
   ipBtn.dataset.version = size;
   measureAdvances();
-  return scramble(ipText, text, timing);
+  scramble(ipText, text, timing);
 }
 
 function render(ip, { changed = false } = {}) {
+  const recovered = state.failed;
   state.ip = ip;
   state.family = familyOf(ip);
   state.failed = false;
@@ -282,10 +283,11 @@ function render(ip, { changed = false } = {}) {
 
   if (changed) {
     state.meta = SHORTCUT_HINT;
-    flashMeta("address changed");
+    flashMeta("address changed", "changed");
     announce(`Your IP address changed to ${ip}`);
   } else {
     setMeta(SHORTCUT_HINT);
+    if (recovered) announce(`Your IP address is ${ip}`);
   }
 }
 
@@ -294,53 +296,35 @@ function renderFailure() {
   setCopyable(false);
   ipBtn.classList.add("is-failed");
   ipBtn.setAttribute("aria-disabled", "true");
-  ipBtn.dataset.version = "v4";
   ipLabel.textContent = "IP address unavailable";
   document.title = DEFAULT_TITLE;
-  measureAdvances();
+  show(TIMING.v4);
   setMeta("no route · can't see you from here");
-  scramble(ipText, FAILED_TEXT, TIMING.v4);
   announce("Could not determine your IP address");
 }
 
-let lastCheck = 0;
-let checking = false;
-let checkId = 0;
-
-function check() {
-  const id = ++checkId;
-  checking = true;
-  lastCheck = performance.now();
-  return fetchIP()
-    .then(
-      (ip) => {
-        if (id !== checkId) return;
-        if (state.failed || ip !== state.ip) {
-          render(ip, { changed: state.ip !== "" });
-        }
-      },
-      () => {
-        // A failed recheck keeps the last address; the next one may succeed.
-        if (id === checkId && !state.ip && !state.failed) renderFailure();
-      },
-    )
-    .finally(() => {
-      if (id === checkId) checking = false;
-    });
-}
-
-function refresh() {
-  if (!live || document.hidden) return;
-  if (!state.failed) {
-    if (checking || performance.now() - lastCheck < REFRESH_MIN_MS) return;
-  }
-  check();
-}
+const { check, refresh } = createRefresh({
+  lookup: fetchIP,
+  onAddress(ip) {
+    if (state.failed || ip !== state.ip) {
+      render(ip, { changed: state.ip !== "" });
+    }
+  },
+  onFailure() {
+    // A failed recheck keeps the last address; the next one may succeed.
+    if (!state.ip && !state.failed) renderFailure();
+  },
+  isHidden: () => document.hidden,
+  hasFailed: () => state.failed,
+});
 
 function boot() {
-  const fontsReady = document.fonts?.ready ?? Promise.resolve();
-  check().then(() => fontsReady.then(measureAdvances));
+  const displayFont = document.fonts?.load("700 1em Rajdhani").catch(() => {});
+  check()
+    .then(() => displayFont)
+    .then(measureAdvances);
 
+  if (!live) return;
   document.addEventListener("visibilitychange", refresh);
   addEventListener("online", refresh);
   navigator.connection?.addEventListener?.("change", refresh);

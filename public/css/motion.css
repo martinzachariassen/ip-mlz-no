@@ -18,6 +18,16 @@
   animation-delay: 180ms;
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.loading {
+  animation: appear 200ms var(--ease) 500ms backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero {
     transition-duration: 120ms;
@@ -44,8 +54,16 @@
     transition-delay: 0s;
   }
   .sig a::after {
-    translate: none;
     transition-duration: 0.01ms;
+  }
+  .theme-toggle {
+    transition-property: color, background-color;
+  }
+  .theme-toggle:active {
+    transform: none;
+  }
+  .theme-toggle svg {
+    transition: none;
   }
   .hero > .ip-display,
   .hero > .meta,
