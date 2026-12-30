@@ -18,6 +18,16 @@
   animation-delay: 180ms;
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.loading {
+  animation: appear 200ms var(--ease) 500ms backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero {
     transition-duration: 120ms;
