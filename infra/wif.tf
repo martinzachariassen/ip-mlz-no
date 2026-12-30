@@ -85,14 +85,6 @@ resource "google_service_account_iam_member" "deploy_act_as_builder" {
   member             = google_service_account.deploy.member
 }
 
-# Cloud Build runs source deploys as the Compute Engine default account, and
-# submitting a build needs actAs on it.
-resource "google_service_account_iam_member" "deploy_act_as_build" {
-  service_account_id = "projects/${google_project.this.project_id}/serviceAccounts/${google_project.this.number}-compute@developer.gserviceaccount.com"
-  role               = "roles/iam.serviceAccountUser"
-  member             = google_service_account.deploy.member
-}
-
 resource "google_service_account_iam_member" "deploy_wif" {
   service_account_id = google_service_account.deploy.name
   role               = "roles/iam.workloadIdentityUser"
