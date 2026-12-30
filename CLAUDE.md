@@ -6,26 +6,32 @@ plus one Go Cloud Run service (`/ip`). See README.md for the full rationale.
 ## Commands
 
 ```sh
-bun install        # setup (Bun, Node 26 and Go via mise)
+mise install       # Bun, Node, Go, Terraform and shellcheck, pinned in mise.toml
+bun install        # dependencies and the pre-commit hook
 bun run dev        # site + /ip as 203.0.113.42 (DEV_IP=...), live reload: http://127.0.0.1:5051
 bun run dev:server # only the Go /ip service: http://127.0.0.1:8080/ip
 bun run dev:hosting  # real Hosting emulator: http://127.0.0.1:5050 (not 5000: AirPlay)
 bun run test:server  # go vet + go test
-bun run test:web     # bun test ./tests (public/js/format.js)
-bun run lint       # biome ci . + gofmt check (also the pre-commit hook)
+bun run test:web     # bun test ./tests (format.js, refresh.js)
+bun run lint       # biome ci . + shellcheck + gofmt check (also the pre-commit hook)
 bun run format     # biome check --write . + gofmt -w
 ./scripts/verify.sh  # both test suites, boots emulator, asserts headers/cache/`/ip`
 ```
 
 `verify.sh` is the quality gate: CI and the deploy job run the same file.
-Run it after any change to `firebase.json`, `server/`, or `public/404.html`.
+Run it after any change to `firebase.json`, `server/`, `public/index.html` or
+`public/404.html`. It compares security and cache headers with exact values,
+so a deliberate change in `firebase.json` is made in both files.
 It boots its own emulator on 5050, so stop `dev:hosting` first. `bun run dev`
 (`scripts/dev.js`) only applies the catch-all headers, not Hosting's per-path
 rules, so it doesn't replace `verify.sh`.
 
-PRs also get `deploy-preview` (`preview.yml`): a real GCP login and a
-Hosting preview channel, which catches auth and permission breakage before
-merge. A merge to `main` deploys to prod.
+PRs also get `deploy-preview` (`preview.yml`): a Hosting preview channel,
+deployed with the `gh-preview` login. It doesn't test the production login or
+the Cloud Run deploy, and its `/ip` is the production service, so `server/`
+changes are only tested by `verify.sh`. Fork and Dependabot PRs skip it, and
+the skipped check counts as passing. A merge to `main` deploys to prod and
+smoke-tests it.
 
 ## Layout
 
@@ -34,26 +40,30 @@ merge. A merge to `main` deploys to prod.
 - `server/`: the `/ip` handler, a standard-library-only Go module deployed to
   Cloud Run service `ip-go` by `deploy.yml`. Hosting rewrites `/ip` to it.
 - `firebase.json`: rewrites, security headers, cache policy (JSONC).
-- `infra/`: Terraform for the GCP and GitHub setup (project, APIs, WIF,
-  production and preview deploy service accounts and roles, the
-  `ip-go-runtime` service account,
-  the `ip-go` request-log exclusion,
-  Hosting site and domain, repo
-  settings and ruleset). Run plan and apply by hand with tokens from the
-  environment (`infra/README.md`). CI only runs `fmt` and `validate`.
+- `infra/`: Terraform for the GCP and GitHub setup. Run plan and apply by hand
+  with tokens from the environment (`infra/README.md`). CI only runs `fmt` and
+  `validate`.
+- `tools/`: recipes for the README images (`tools/README.md`).
 
 ## Invariants: don't break these
 
+### Cloud Run
+
 - `--max-instances 1` (in `deploy.yml`) is the cost ceiling; there is no rate
   limiter behind it.
-- `ip-go` runs as `ip-go-runtime` (`infra/run.tf`), which has no roles. Don't
-  grant it any, and don't drop `--service-account` from `deploy.yml`.
+- `ip-go` runs as `ip-go-runtime` (`infra/run.tf`), which has no roles, and is
+  built as `ip-go-build`, which can't read the state bucket. Don't grant either
+  more, and don't drop `--service-account` or `--build-service-account` from
+  `deploy.yml`.
 - The `ip-go` request log is excluded from Cloud Logging (`infra/run.tf`), so
   no caller's address is stored. Don't remove it, and don't make the service
   log requests itself.
 - The service must validate the forwarded address (`clientAddr()`) before
   echoing it. On the raw Cloud Run URL, X-Forwarded-For is caller-controlled.
 - `/ip` returns the bare address as plain text and stays `no-store`.
+
+### Hosting and CSP
+
 - `firebase.json` `headers` is **last-match-wins**: catch-all first,
   specific overrides after.
 - CSP is `'self'` plus `https://t.mlz.no` (analytics.mlz.no) in `script-src`
@@ -65,6 +75,11 @@ merge. A merge to `main` deploys to prod.
   views and the footer's outbound link are automatic; the only custom event
   is `copy` with `format: plain|cidr`, sent from `copyValue()` in `main.js`.
   Keep the name (the dashboard depends on it) and never send the address.
+- `404.html` is only a redirect to `/`, not a page: keep it bare, and keep
+  its URLs root-relative, because it is served at arbitrary paths.
+
+### Frontend
+
 - Colours, radius and easing in `public/css/tokens.css` are vendored from mlz
   brand v2 (https://mlz.no/brand/BRAND.md). Change them there first; don't
   invent new ones. The fonts (Rajdhani, IBM Plex Mono) deliberately stay on
@@ -74,8 +89,9 @@ merge. A merge to `main` deploys to prod.
   and switched by `js/theme-toggle.js`, as on mlz.no. Dark values live under
   `[data-theme="dark"]` in `tokens.css`, never in a `prefers-color-scheme`
   query.
-- `404.html` is only a redirect to `/`, not a page: keep it bare, and keep
-  its URLs root-relative, because it is served at arbitrary paths.
+
+### Project and IAM
+
 - The firebase project ID (`what-is-my-ip-f7210`) is intentional and can't
   be renamed. It lives in `.firebaserc`, the workflows, `verify.sh` and
   `infra/` (`variables.tf`, the backend in `versions.tf`).
@@ -102,7 +118,7 @@ narrating or section-divider comments.
 
 `public/assets/social/og.png` and `.github/assets/social-preview.png` are
 rendered in mlz-no (`tools/og/`, `bun run og`) with the other mlz cards and
-copied here; don't edit them in this repo. See README → "Social card".
+copied here; don't edit them in this repo. See `tools/README.md`.
 
 ## Frontend preview
 

@@ -4,8 +4,8 @@ Everything about how ip.mlz.no is *set up* in Google Cloud and GitHub,
 written down as Terraform: the project, its APIs, Firebase Hosting and the
 custom domain, the keyless deploy login (Workload Identity Federation), the
 production and preview deploy service accounts and their roles, the
-role-less account the `/ip`
-service runs as, the exclusion that keeps its request log (and so callers'
+accounts the `/ip`
+service is built and run as, the exclusion that keeps its request log (and so callers'
 addresses) out of Cloud Logging, and the repository's
 settings, variables, environments and branch rules.
 
@@ -15,7 +15,7 @@ console shows up as drift in the next `terraform plan`.
 ## What is *not* here, and why
 
 The rule: Terraform owns what describes the setup and changes rarely.
-`firebase deploy` owns what ships on every merge.
+`gcloud run deploy` and `firebase deploy` own what ships on every merge.
 
 | Not in Terraform | Where it lives instead |
 |---|---|
@@ -36,6 +36,8 @@ Each file covers one topic. A good reading order:
 4. `wif.tf`: how GitHub Actions logs in to GCP without a key, and which jobs
    get which account. This is the part that broke when the repo was renamed.
 5. `run.tf`, `hosting.tf`, `github.tf`, `state.tf`.
+6. `providers.tf` and `outputs.tf`: provider settings, and the DNS records
+   Hosting expects.
 
 Things worth knowing when reading:
 
@@ -81,14 +83,16 @@ service account rights to change IAM, so it could grant itself anything.
 ## First-time setup (done once)
 
 Terraform can't store its state in a bucket that doesn't exist yet, so the
-state bucket is created by hand once. `state.tf` imports it and owns its
-settings from then on.
+state bucket was created by hand, then imported once. `state.tf` has owned its
+settings since. To rebuild from scratch, create and import it again:
 
 ```sh
 gcloud storage buckets create gs://what-is-my-ip-f7210-tfstate \
   --location=europe-west1 --uniform-bucket-level-access \
   --public-access-prevention \
   --project=what-is-my-ip-f7210
+terraform -chdir=infra init
+terraform -chdir=infra import google_storage_bucket.tfstate what-is-my-ip-f7210-tfstate
 ```
 
 The rest of the setup was adopted into Terraform with one-off `import`
