@@ -4,7 +4,7 @@ data "github_user" "owner" {
 
 resource "github_repository" "this" {
   name         = var.github_repo
-  description  = "What is my IP? Shows your public IPv4 or IPv6 address in large type, or plain text for scripts with curl ip.mlz.no/ip. Firebase Hosting, a tiny Go service on Cloud Run, Mozilla Observatory A+."
+  description  = "What is my IP? Shows your public IPv4 or IPv6 address in large type, or plain text for scripts with curl https://ip.mlz.no/ip. Firebase Hosting, a tiny Go service on Cloud Run, Mozilla Observatory A+."
   homepage_url = "https://${var.domain}"
   visibility   = "public"
   topics = [

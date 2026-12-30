@@ -23,7 +23,6 @@ resource "google_firebase_project" "this" {
 locals {
   services = toset([
     "artifactregistry.googleapis.com",
-    "billingbudgets.googleapis.com",
     "cloudbilling.googleapis.com",
     "cloudbuild.googleapis.com",
     "cloudresourcemanager.googleapis.com",
