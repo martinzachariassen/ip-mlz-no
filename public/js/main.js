@@ -319,8 +319,10 @@ const { check, refresh } = createRefresh({
 });
 
 function boot() {
-  const fontsReady = document.fonts?.ready ?? Promise.resolve();
-  check().then(() => fontsReady.then(measureAdvances));
+  const displayFont = document.fonts?.load("700 1em Rajdhani").catch(() => {});
+  check()
+    .then(() => displayFont)
+    .then(measureAdvances);
 
   if (!live) return;
   document.addEventListener("visibilitychange", refresh);
