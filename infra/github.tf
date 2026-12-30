@@ -171,13 +171,3 @@ resource "github_repository_ruleset" "release_tags" {
     non_fast_forward = true
   }
 }
-
-import {
-  to = github_actions_repository_permissions.this
-  id = var.github_repo
-}
-
-import {
-  to = github_repository_ruleset.release_tags
-  id = "${var.github_repo}:29826305"
-}
